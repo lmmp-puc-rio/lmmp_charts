@@ -1,0 +1,29 @@
+# @lmmp/charts — TypeScript
+
+Módulo genérico independente de React para aplicações LMMP. Inclui:
+
+1. `validateParametricDocument` e `evaluateBindings`: validam o contrato `lmmp-parametric-svg` e calculam atualizações (`patches`) de atributos SVG.
+2. `SvgRenderer`: constrói SVG seguro a partir de uma allowlist e aplica os bindings calculados por `parametric/expressions` e `parametric/svg`.
+
+O SVG do contrato é texto de transporte não confiável: não o insira diretamente no DOM. `SvgRenderer.mount(container, input)` usa `DOMParser` apenas para analisar o XML, cria novos nós SVG validados e nunca usa `innerHTML`. `update(overrides)` avalia e valida todos os patches antes de atualizar o DOM; valores `textContent` são aplicados como texto. O componente React ainda não está implementado; consulte `../../docs/specifications/parametric_svg.md` para a allowlist suportada e os limites.
+
+O renderer Plotly e as atualizações paramétricas de Plotly ainda não estão
+implementados.
+
+## Desenvolvimento
+
+```bash
+npm install
+npm run build
+npm test
+```
+
+## SVG paramétrico
+
+```ts
+import { SvgRenderer } from "@lmmp/charts";
+const renderer = new SvgRenderer();
+renderer.mount(document.querySelector("#chart")!, svgContractJson);
+renderer.update({ theta: 35 });
+renderer.destroy();
+```
