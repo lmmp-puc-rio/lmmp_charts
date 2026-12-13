@@ -6,6 +6,9 @@ export { validateParametricDocument, evaluateBindings } from "./parametric/svg/d
 export type {
   PlotlyFigurePayload,
   PlotlyJsApi,
+  PlotlyParametricDocument,
+  PlotlyParameterValues,
+  ParametricPlotlyFigurePayload,
 } from "./types/plotly.js";
 export type { Expression, Scalar } from "./parametric/expressions/evaluator.js";
 export type {
