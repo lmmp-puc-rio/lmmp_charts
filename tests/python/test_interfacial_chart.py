@@ -42,6 +42,32 @@ class InterfacialChartTests(unittest.TestCase):
     def test_generate_matches_builder(self):
         self.assertEqual(self.chart.generate(), InterfacialBuilder().to_payload(self.model))
 
+    def test_generate_parametric_attaches_svg_parameters_without_changing_default_payload(self):
+        payload = self.chart.generate_parametric()
+        self.assertEqual(set(payload), {"data", "layout", "config", "parametric"})
+        self.assertEqual(payload["data"], self.chart.generate()["data"])
+        self.assertEqual(payload["layout"], self.chart.generate()["layout"])
+        self.assertEqual(payload["config"], self.chart.generate()["config"])
+
+        parametric = payload["parametric"]
+        self.assertEqual(parametric["format"], "lmmp-parametric-plotly")
+        self.assertEqual(parametric["version"], "1.0.0")
+        document = parametric["document"]
+        self.assertEqual(document["format"], "lmmp-parametric-svg")
+        self.assertEqual(
+            set(document["parameters"]),
+            {
+                "theta",
+                "theta_advancing",
+                "theta_receding",
+                "wetting.name",
+                "wetting.color",
+                "non_wetting.name",
+                "non_wetting.color",
+                "rock.name",
+            },
+        )
+
     def test_json_round_trip_includes_render_options(self):
         result = self.chart.to_json()
         self.assertIsInstance(result, str)
