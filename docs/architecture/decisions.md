@@ -42,3 +42,12 @@
 4. Não introduzir `scene/`; manter os builders em `rendering/<technology>/`.
 
 **Status:** implementado em `fix/pythonGeometry`.
+
+## 2026-12-02 — atualização local de parâmetros no Plotly
+
+1. Preservar `InterfacialChart.generate()` e o payload `{ data, layout, config }` existentes.
+2. Adicionar `generate_parametric()`, que anexa ao payload um documento versionado `lmmp-parametric-plotly/1.0.0` contendo o contrato SVG paramétrico existente.
+3. Reutilizar os mesmos oito parâmetros, expressões e restrições SVG para atualizações locais Plotly; o TypeScript mapeia targets allowlisted para traces e annotations e não reimplementa fórmulas científicas.
+4. `PlotlyRenderer.updateParameters()` atualiza localmente com `Plotly.react()`. Outros parâmetros ou mudanças não declaradas continuam exigindo geração no backend.
+
+**Status:** implementado para `InterfacialChart`; o contrato nativo de bindings `parametric/plotly` permanece futuro.

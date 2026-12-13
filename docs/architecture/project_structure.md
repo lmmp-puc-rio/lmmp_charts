@@ -37,9 +37,9 @@ lmmp_charts/
 │           ├── parametric/
 │           │   ├── expressions/ # Avaliador equivalente ao Python
 │           │   ├── svg/         # Validação e cálculo de patches SVG
-│           │   └── plotly/      # Interpretação paramétrica PLANEJADA
+│           │   └── plotly/      # Contrato nativo de bindings Plotly (futuro)
 │           ├── renderers/
-│           │   ├── plotly/  # Exibição/atualização com Plotly.js PLANEJADA
+│           │   ├── plotly/  # PlotlyRenderer: exibição/atualização do payload Python
 │           │   └── svg/     # Sanitização e atualização SVG segura
 │           └── react/      # Wrappers React PLANEJADOS
 ├── tests/
@@ -56,9 +56,10 @@ lmmp_charts/
 - Em Python, `rendering/<technology>/` produz a representação inicial. O fluxo Plotly implementado é `models` + `geometry` -> `charts/InterfacialChart` -> `rendering/plotly` -> payload Plotly.
 - `geometry/Rectangle`, `geometry/Triangle` e `geometry/CurveGeometry` são componentes geométricos sem conhecimento de gráficos específicos. `geometry/InterfacialGeometry` compõe essas primitivas para calcular as regiões e curvas interfaciais.
 - `rendering/svg/InterfacialBuilder` usa `geometry/` para gerar o diagrama v5 completo como `ParametricSvgDocument`, com bindings para ângulos, cores e textos. Ele não sanitiza markup para inserção no DOM.
-- `parametric/expressions/` avalia a gramática declarativa. O módulo atual também inclui construção de SVG path usada pelo contrato SVG; não há ainda consumidor paramétrico Plotly.
+- `parametric/expressions/` avalia a gramática declarativa compartilhada. O consumidor SVG e a atualização local Plotly usam as expressões do documento SVG atual; isso não implementa um contrato nativo de bindings em `parametric/plotly/`.
 - `parametric/svg/` contém o documento versionado `lmmp-parametric-svg` e calcula patches SVG; isso não sanitiza nem insere markup no DOM.
-- `parametric/plotly/` é reservado para definir como valores/bindings paramétricos se relacionarão a `data`/`layout` Plotly. Continua planejado até haver contrato aprovado e implementação.
+- `parametric/plotly/` continua reservado para um contrato nativo futuro que defina bindings diretamente em `data`/`layout`.
+- `renderers/plotly/PlotlyRenderer` valida o payload `{ data, layout, config }` e delega a exibição ao Plotly.js injetado. Com `generate_parametric()`, `updateParameters()` avalia o documento SVG anexado, mapeia apenas os targets aprovados para traces/annotations Plotly e redesenha localmente sem calcular fórmulas científicas no TypeScript.
 - `renderers/svg/SvgRenderer` recria no DOM somente elementos e atributos allowlisted, valida os patches e aplica atualizações sem duplicar fórmulas científicas específicas. Não insira diretamente o markup transportado no DOM.
 - No TypeScript, `renderers/<technology>/` exibe/atualiza no navegador; não duplica fórmulas científicas específicas.
 
@@ -80,6 +81,26 @@ está em
 [`diagrams/python_svg_dependencies.mmd`](diagrams/python_svg_dependencies.mmd).
 
 ![Dependências do backend Python SVG](diagrams/python_svg_dependencies.svg)
+
+## Pacote TypeScript
+
+O SVG paramétrico recebido do Python traz o desenho inicial e expressões
+declarativas em `bindings` e `constraints`. Ao mudar `theta`, por exemplo,
+`SvgRenderer.update()` chama `evaluateBindings()` em `parametric/svg/document.ts`.
+Esse módulo valida os valores, usa `parametric/expressions/evaluator.ts` para
+verificar as restrições e calcular os bindings, e devolve patches como
+`{ target: "theta-sector", attribute: "d", value: "…" }`. O `SvgRenderer`
+valida e aplica esses patches ao DOM sanitizado. Assim, as fórmulas descritas
+pelo Python podem ser reavaliadas no navegador a cada mudança de parâmetro.
+
+O `PlotlyRenderer` recebe `{ data, layout, config }` e delega ao Plotly.js
+injetado pela aplicação. Para atualizações locais, `generate_parametric()`
+anexa o contrato SVG; o renderer reaproveita seus parâmetros, expressões e
+restrições e mapeia os bindings para os traces/annotations allowlisted. O
+arquivo-fonte editável está em
+[`diagrams/typescript_dependencies.mmd`](diagrams/typescript_dependencies.mmd).
+
+![Dependências do pacote TypeScript](diagrams/typescript_dependencies.svg)
 
 ## Design dos Builders
 

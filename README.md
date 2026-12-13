@@ -7,7 +7,7 @@ Biblioteca de gráficos científicos LMMP, com API de geração em Python e inte
 ## Pacotes
 
 - [`packages/python`](packages/python): `models`, `geometry`, `charts`, `parametric/expressions`, `parametric/svg`, `rendering/plotly` e o builder SVG paramétrico em `rendering/svg`. A classe pública é `InterfacialChart`.
-- [`packages/typescript`](packages/typescript): avaliação do contrato SVG paramétrico (`parametric/expressions` + `parametric/svg`) e `SvgRenderer` seguro, sem dependência de React. O renderer e os bindings paramétricos Plotly, além do wrapper React, continuam pendentes. Nome npm: `@lmmp/charts`.
+- [`packages/typescript`](packages/typescript): `PlotlyRenderer` consome payloads Plotly e atualiza localmente os parâmetros declarados pelo backend; também inclui o contrato SVG paramétrico e o `SvgRenderer` seguro. Nome npm: `@lmmp/charts`.
 - [`docs`](docs): arquitetura, decisões, contrato SVG, relatório e instruções de continuidade para Codex/VS Code.
 
 ## Python — desenvolvimento
@@ -26,6 +26,7 @@ cd packages/python && uv build
 from lmmp_charts import InterfacialChart, Wettability
 model = Wettability.from_json_file('examples/interface_config.json')
 payload = InterfacialChart(model).generate()  # dict Plotly data/layout/config
+interactive_payload = InterfacialChart(model).generate_parametric()
 ```
 
 `kaleido` é dependência opcional para exportações estáticas (`.[image]`); Chrome/Chromium pode ser necessário.
@@ -39,10 +40,20 @@ npm test
 ```
 
 ```typescript
-import { SvgRenderer, validateParametricDocument, evaluateBindings } from '@lmmp/charts';
+import { PlotlyRenderer, SvgRenderer, validateParametricDocument, evaluateBindings } from '@lmmp/charts';
 ```
 
 ## Playground local
+
+O [playground Plotly](examples/standalone/interfacial_plotly_playground)
+compara a atualização local pelo `PlotlyRenderer` com a figura regenerada pelo
+Python. Depois de compilar o TypeScript, execute na raiz do repositório.
+
+```bash
+uv run --with ./packages/python python examples/standalone/interfacial_plotly_playground/server.py
+```
+
+Acesse `http://127.0.0.1:8767`.
 
 ```bash
 PYTHONPATH=packages/python/src python examples/standalone/interfacial_svg_playground/server.py
@@ -57,10 +68,11 @@ Leia primeiro [`AGENTS.md`](AGENTS.md) e [`docs/development/codex_handoff.md`](d
 - [Arquitetura e pastas](docs/architecture/project_structure.md)
 - [Decisões aprovadas](docs/architecture/decisions.md)
 - [Contrato SVG paramétrico v1.0.0](docs/specifications/parametric_svg.md)
+- [Payloads interfaciais e parâmetros para a GUI](docs/guidelines/interfacial_chart_payloads.md)
 - [Próximas etapas](docs/development/roadmap.md)
 - [Comandos de testes](docs/development/testing.md)
 - [Publicar no GitHub e abrir no Codex](docs/development/github_setup.md)
 - [Validação da reorganização](docs/development/validation_2026-11-05.md)
 - [Relatório anterior de integração](docs/development/integration_report_previous.md)
 
-**Limites atuais:** o builder Python gera o SVG interfacial completo e seus bindings paramétricos. O markup transportado só deve ser inserido no DOM por meio do `SvgRenderer`. O renderer Plotly TypeScript, os testes automatizados em navegador e os componentes React ainda não foram implementados.
+**Limites atuais:** o builder Python gera o SVG interfacial completo e os bindings paramétricos compartilhados com a atualização local do Plotly. O markup transportado só deve ser inserido no DOM por meio do `SvgRenderer`. O `PlotlyRenderer` aceita alterações locais aos parâmetros expostos pelo payload paramétrico; mudanças em outros dados ou configurações continuam exigindo novo payload do backend. Testes automatizados em navegador e componentes React ainda não foram implementados.
