@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Playground interfacial Plotly | LMMP Charts</title>
+  <style>
+    :root {
+      color-scheme: light;
+      font-family: "Segoe UI", system-ui, sans-serif;
+      color: #17263b;
+      background: #eef2f6;
+      --line: #dce4ed;
+      --muted: #50627a;
+      --accent: #2056a4;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; }
+    .intro { background: #142840; color: #fff; padding: 24px 24px 28px; }
+    .intro-content, main { width: 100%; max-width: 1440px; margin: auto; }
+    .brand { margin: 0 0 8px; color: #a9c4e4; font-size: .78rem; font-weight: 700; }
+    h1 { margin: 0; font-size: clamp(1.6rem, 3vw, 2rem); letter-spacing: -.025em; }
+    .intro p:last-child { margin: 8px 0 0; color: #d5e2f0; font-size: .9rem; }
+    main {
+      display: grid;
+      grid-template-columns: minmax(246px, 290px) minmax(0, 1fr);
+      gap: 18px;
+      padding: 22px 24px;
+      align-items: start;
+    }
+    .panel { min-width: 0; border: 1px solid var(--line); border-radius: 12px; background: #fff; }
+    .parameters { padding: 17px; }
+    h2 { margin: 0; font-size: 1rem; }
+    fieldset { min-width: 0; border: 0; margin: 0; padding: 0; }
+    .fields { display: grid; gap: 15px; }
+    .fields legend { padding: 0; margin-bottom: 5px; font-size: .8rem; font-weight: 700; }
+    .angles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+    .fluid { display: grid; grid-template-columns: minmax(0, 1fr) 54px; gap: 8px; }
+    label { display: grid; gap: 4px; min-width: 0; color: var(--muted); font-size: .78rem; }
+    input, button { font: inherit; }
+    input {
+      width: 100%; min-height: 37px; border: 1px solid #b8c6d6; border-radius: 6px;
+      padding: 6px 8px; background: #fff; color: #17263b; font-size: .875rem;
+    }
+    input[type=color] { height: 37px; padding: 3px; cursor: pointer; }
+    :focus-visible { outline: 2px solid #3973c6; outline-offset: 2px; }
+    .range { margin: 6px 0 0; color: var(--muted); font-size: .72rem; }
+    button {
+      min-height: 38px; padding: 7px 11px; border: 1px solid #a7bbd4; border-radius: 6px;
+      background: #fff; color: #17457f; font-size: .84rem; font-weight: 650; cursor: pointer;
+    }
+    button:hover:not(:disabled) { background: #eaf1fb; }
+    #generate-python { width: 100%; margin-top: 17px; background: var(--accent); border-color: var(--accent); color: #fff; }
+    #generate-python:hover:not(:disabled) { background: #17457f; }
+    button:disabled { opacity: .6; cursor: default; }
+    #reset { margin-top: 8px; width: 100%; }
+    .comparison { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+    .figure-heading { padding: 13px 14px; border-bottom: 1px solid var(--line); }
+    .figure-heading p { margin: 4px 0 0; color: var(--muted); font-size: .78rem; }
+    .figure-stage { overflow: hidden; background: #fff; border-radius: 0 0 12px 12px; }
+    .plot { width: max-content; margin: auto; }
+    #status { margin: 12px 0 0; color: var(--muted); font-size: .8rem; overflow-wrap: anywhere; }
+    #status[data-error=true] { color: #9d2424; }
+    @media (max-width: 960px) { main { grid-template-columns: minmax(0, 1fr); } }
+    @media (max-width: 600px) {
+      .intro, main { padding-left: 14px; padding-right: 14px; }
+      .comparison { grid-template-columns: minmax(0, 1fr); }
+    }
+  </style>
+</head>
+<body>
+  <header class="intro">
+    <div class="intro-content">
+      <p class="brand">LMMP Charts</p>
+      <h1>Playground interfacial Plotly</h1>
+      <p>Compare a atualização no navegador com a figura gerada pelo Python usando os mesmos parâmetros.</p>
+    </div>
+  </header>
+  <main>
+    <section class="panel parameters" aria-label="Parâmetros do gráfico">
+      <form id="parameters">
+        <fieldset id="controls" disabled>
+          <!-- Cada name corresponde a uma chave em payload.parametric.document.parameters. -->
+          <div class="fields">
+            <fieldset>
+              <legend>Ângulos (°)</legend>
+              <div class="angles">
+                <label>Recuo<input name="theta_receding" type="number" min="0" step="any" required></label>
+                <label>Estático<input name="theta" type="number" min="0" step="any" required></label>
+                <label>Avanço<input name="theta_advancing" type="number" min="0" step="any" required></label>
+              </div>
+              <p class="range">0° ≤ recuo &lt; estático &lt; avanço &lt; 90°</p>
+            </fieldset>
+            <fieldset>
+              <legend>Fase molhante</legend>
+              <div class="fluid">
+                <label>Nome<input name="wetting.name" type="text" required></label>
+                <label>Cor<input name="wetting.color" type="color"></label>
+              </div>
+            </fieldset>
+            <fieldset>
+              <legend>Fase não molhante</legend>
+              <div class="fluid">
+                <label>Nome<input name="non_wetting.name" type="text" required></label>
+                <label>Cor<input name="non_wetting.color" type="color"></label>
+              </div>
+            </fieldset>
+            <label>Nome da rocha<input name="rock.name" type="text" required></label>
+          </div>
+          <button id="generate-python" type="button">Gerar no Python</button>
+        </fieldset>
+      </form>
+      <button id="reset" type="button" disabled>Restaurar exemplo</button>
+      <p id="status" role="status">Carregando o Plotly.js e o exemplo…</p>
+      <noscript>Ative o JavaScript para usar o playground.</noscript>
+    </section>
+    <div class="comparison">
+      <section class="panel" aria-labelledby="local-title">
+        <header class="figure-heading">
+          <h2 id="local-title">Atualização no navegador</h2>
+          <p>Atualiza ao editar os campos.</p>
+        </header>
+        <div class="figure-stage"><div id="local-plot" class="plot"></div></div>
+      </section>
+      <section class="panel" aria-labelledby="python-title">
+        <header class="figure-heading">
+          <h2 id="python-title">Figura do Python</h2>
+          <p><code>generate()</code> → <code>PlotlyRenderer</code></p>
+        </header>
+        <div class="figure-stage"><div id="python-plot" class="plot"></div></div>
+      </section>
+    </div>
+  </main>
+  <script src="/vendor/plotly.js" defer></script>
+  <script type="module" src="/app.js"></script>
+</body>
+</html>
