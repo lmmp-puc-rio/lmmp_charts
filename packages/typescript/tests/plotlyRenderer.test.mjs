@@ -149,6 +149,136 @@ function createPlotly() {
   };
 }
 
+function nativePayload() {
+  return {
+    data: [
+      { type: "scatter", uid: "other", x: [1], y: [2] },
+      { type: "scatter", uid: "series", x: [0, 1], y: [1, 3], line: { width: 3 } },
+    ],
+    layout: { xaxis: { type: "linear" }, yaxis: { type: "linear" } },
+    config: {},
+    parametric: {
+      format: "lmmp-parametric-plotly", version: "1.0.0",
+      parameters: {
+        "series.series.points": { type: "points", value: [[0, 1], [1, 3]] },
+        "series.series.name": { type: "string", value: "Série" },
+        "series.series.color": { type: "color", value: "#2056A4" },
+        "series.series.dash": { type: "enum", value: "solid", options: ["solid", "dash"] },
+        "axes.x.title": { type: "string", value: "Saturação" },
+        "axes.x.scale": { type: "enum", value: "linear", options: ["linear", "log"] },
+        "axes.x.direction": { type: "enum", value: "ascending", options: ["ascending", "descending"] },
+      },
+      bindings: [
+        ...["points", "name", "color", "dash"].map(field => ({
+          parameter: `series.series.${field}`, target: { kind: "series", id: "series", field },
+        })),
+        ...["title", "scale", "direction"].map(field => ({
+          parameter: `axes.x.${field}`, target: { kind: "axis", id: "x", field },
+        })),
+      ],
+    },
+  };
+}
+
+test("applies native series and axis bindings in a batch and repaints by stable trace ID", async () => {
+  const plotly = createPlotly();
+  const renderer = new PlotlyRenderer(plotly);
+  const input = nativePayload();
+  await renderer.mount({}, input);
+  await Promise.all([
+    renderer.updateParameters({
+      "series.series.points": [[10, 2], [2, 5]],
+      "series.series.name": "<Dados>",
+      "series.series.dash": "dash",
+      "axes.x.title": "Pressão",
+      "axes.x.direction": "descending",
+      "axes.x.scale": "log",
+    }),
+    renderer.updateParameters({ "series.series.color": "#FFFFFF" }),
+  ]);
+
+  const [, , data, layout] = plotly.calls.at(-1);
+  assert.deepEqual(data[0], input.data[0]);
+  assert.deepEqual(data[1].x, [10, 2]);
+  assert.deepEqual(data[1].y, [2, 5]);
+  assert.equal(data[1].name, "&lt;Dados&gt;");
+  assert.deepEqual(data[1].line, { color: "#FFFFFF", dash: "dash", width: 3 });
+  assert.deepEqual(layout.xaxis, { type: "log", title: { text: "Pressão" }, autorange: "reversed" });
+  assert.deepEqual(input.data[1].x, [0, 1]);
+  assert.equal(input.layout.xaxis.type, "linear");
+});
+
+test("rejects invalid native updates before repainting and allows a subsequent valid edit", async () => {
+  const plotly = createPlotly();
+  const renderer = new PlotlyRenderer(plotly);
+  await renderer.mount({}, nativePayload());
+  await assert.rejects(renderer.updateParameters({ "axes.x.scale": "log" }), /positive coordinates/);
+  await assert.rejects(renderer.updateParameters({ "series.series.points": [[1, Infinity]] }), /Invalid Plotly parameter/);
+  await assert.rejects(renderer.updateParameters({ "series.other.name": "Unknown" }), /Unknown Plotly parameter/);
+  assert.equal(plotly.calls.length, 1);
+  await renderer.updateParameters({ "series.series.name": "Dados" });
+  assert.equal(plotly.calls[1][2][1].name, "Dados");
+  assert.equal(plotly.calls[1][3].xaxis.type, "linear");
+});
+
+test("preserves LaTeX in edited titles and legend labels and keeps the axis style", async () => {
+  const plotly = createPlotly();
+  const renderer = new PlotlyRenderer(plotly);
+  const input = nativePayload();
+  input.layout.xaxis.title = { standoff: 12 };
+  input.layout.xaxis.minor = { griddash: "dot" };
+  const label = String.raw`$f'\;\text{(referência)}$`;
+  const title = String.raw`$\begin{matrix}x & y\end{matrix}$`;
+
+  await renderer.mount({}, input);
+  await renderer.updateParameters({ "series.series.name": label, "axes.x.title": title });
+
+  const [, , traces, layout] = plotly.calls.at(-1);
+  assert.equal(traces[1].name, label);
+  assert.deepEqual(layout.xaxis.title, { standoff: 12, text: title });
+  assert.deepEqual(layout.xaxis.minor, { griddash: "dot" });
+});
+
+test("repositions the automatic legend after edits and honors a fixed corner", async () => {
+  const plotly = createPlotly();
+  const renderer = new PlotlyRenderer(plotly);
+  const input = nativePayload();
+  input.data.shift();
+  input.layout.legend = { bgcolor: "white" };
+  input.parametric.parameters["series.series.points"].value = [[1, 1], [1, 10], [10, 10]];
+  input.parametric.parameters["legend.position"] = {
+    type: "enum", value: "auto", options: ["auto", "top-left"],
+  };
+  input.parametric.bindings.push({
+    parameter: "legend.position", target: { kind: "legend", id: "legend", field: "position" },
+  });
+  const anchors = () => {
+    const legend = plotly.calls.at(-1)[3].legend;
+    assert.equal(legend.bgcolor, "white");
+    return [legend.xanchor, legend.yanchor];
+  };
+
+  await renderer.mount({}, input);
+  assert.deepEqual(anchors(), ["right", "bottom"]);
+  await renderer.updateParameters({ "axes.x.direction": "descending" });
+  assert.deepEqual(anchors(), ["left", "bottom"]);
+  await renderer.updateParameters({ "legend.position": "top-left" });
+  await renderer.updateParameters({ "series.series.points": [[2, 9], [1, 3]] });
+  assert.deepEqual(anchors(), ["left", "top"]);
+});
+
+test("rejects mixed contract variants and targets outside the native allowlist", async () => {
+  const plotly = createPlotly();
+  const renderer = new PlotlyRenderer(plotly);
+  const mixed = nativePayload();
+  mixed.parametric.document = parametricPayload.parametric.document;
+  await assert.rejects(renderer.mount({}, mixed));
+  const input = nativePayload();
+  input.parametric.bindings[0].target.field = "constructor";
+  await assert.rejects(renderer.mount({}, input), /Invalid or duplicate Plotly target/);
+  assert.equal(plotly.calls.length, 0);
+});
+
 test("mounts and updates a Python Plotly payload without altering its data", async () => {
   const plotly = createPlotly();
   const renderer = new PlotlyRenderer(plotly);
