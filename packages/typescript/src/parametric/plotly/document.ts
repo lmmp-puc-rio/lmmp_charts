@@ -2,6 +2,7 @@ import type {
   PlotlyFigurePayload, PlotlyNativeParametricDocument, PlotlyParameterSpec,
   PlotlyParameterValues, PlotlyPoints,
 } from "../../types/plotly.js";
+import { dataAxisTicks, gridColor } from "./axis.js";
 import { legendPlacement, legendPositions } from "./legend.js";
 
 type RecordValue = Record<string, unknown>;
@@ -15,6 +16,7 @@ const fieldTypes = new Map<string, PlotlyParameterSpec["type"]>([
   ["series.points", "points"], ["series.name", "string"], ["series.color", "color"],
   ["series.dash", "enum"], ["axis.title", "string"], ["axis.scale", "enum"], ["axis.direction", "enum"],
   ["legend.position", "enum"],
+  ["axis.show_grid", "boolean"], ["axis.grid_color", "color"], ["axis.grid_opacity", "number"],
 ]);
 const fieldChoices = new Map([
   ["series.dash", lineDashes], ["axis.scale", scales], ["axis.direction", directions], ["legend.position", legendPositions],
@@ -38,6 +40,8 @@ function validPoints(value: unknown): value is PlotlyPoints {
 
 function validValue(spec: PlotlyParameterSpec, value: unknown): boolean {
   if (spec.type === "points") return validPoints(value);
+  if (spec.type === "boolean") return typeof value === "boolean";
+  if (spec.type === "number") return typeof value === "number" && Number.isFinite(value) && value >= 0 && value <= 1;
   if (typeof value !== "string" || value.length > 400 || [...value].length > 200) return false;
   if (spec.type === "enum") return spec.options.includes(value);
   if (spec.type === "color") return /^#[0-9a-f]{6}$/i.test(value);
@@ -56,7 +60,7 @@ export function validateNativeDocument(input: RecordValue): PlotlyNativeParametr
   const parameters = new Map<string, PlotlyParameterSpec>();
   for (const [key, spec] of entries) {
     if (!/^[A-Za-z][A-Za-z0-9_.-]{0,127}$/.test(key) || !record(spec) ||
-        (spec.type !== "points" && spec.type !== "string" && spec.type !== "color" && spec.type !== "enum")) {
+        !["points", "string", "color", "enum", "boolean", "number"].includes(spec.type as string)) {
       throw new TypeError(`Invalid Plotly parameter: ${key}`);
     }
     if (spec.type === "enum" && (!Array.isArray(spec.options) || spec.options.length > 16 ||
@@ -74,7 +78,7 @@ export function validateNativeDocument(input: RecordValue): PlotlyNativeParametr
     if (!record(binding) || typeof binding.parameter !== "string" || !record(binding.target)) {
       throw new TypeError("Malformed Plotly binding");
     }
-    const { kind, id, field } = binding.target;
+    const { kind, id, field, range } = binding.target;
     const spec = parameters.get(binding.parameter);
     if (!spec || typeof kind !== "string" || typeof id !== "string" || typeof field !== "string") {
       throw new TypeError("Malformed Plotly binding target");
@@ -83,8 +87,9 @@ export function validateNativeDocument(input: RecordValue): PlotlyNativeParametr
     const fieldKey = `${kind}.${field}`;
     const choices = fieldChoices.get(fieldKey);
     const validOptions = spec.type !== "enum" || (choices && spec.options.every(option => choices.has(option)));
+    const validRange = range === undefined || (kind === "axis" && field === "direction" && range === "data");
     const target = `${kind}:${id}:${field}`;
-    if (!validId || spec.type !== fieldTypes.get(fieldKey) || !validOptions || targets.has(target)) {
+    if (!validId || spec.type !== fieldTypes.get(fieldKey) || !validOptions || !validRange || targets.has(target)) {
       throw new TypeError(`Invalid or duplicate Plotly target: ${target}`);
     }
     targets.add(target);
@@ -121,15 +126,35 @@ function applySeries(trace: RecordValue, field: string, value: string | PlotlyPo
   }
 }
 
-function applyAxis(axis: RecordValue, field: string, value: string): void {
+function applyAxis(axis: RecordValue, field: string, value: string | boolean): void {
   if (field === "title") {
-    axis.title = { ...(record(axis.title) ? axis.title : {}), text: formatPlotlyLabel(value) };
+    axis.title = { ...(record(axis.title) ? axis.title : {}), text: formatPlotlyLabel(value as string) };
   } else if (field === "scale") {
     axis.type = value;
+  } else if (field === "show_grid") {
+    axis.showgrid = value;
+    axis.minor = { ...(record(axis.minor) ? axis.minor : {}), showgrid: value };
   } else {
     axis.autorange = value === "descending" ? "reversed" : true;
     delete axis.range;
   }
+}
+
+function setDataTicks(axis: RecordValue, id: string, traces: RecordValue[]): void {
+  const dimension = id[0]!;
+  let low = Infinity;
+  let high = -Infinity;
+  for (const trace of traces) {
+    if ((trace[`${dimension}axis`] ?? dimension) !== id) continue;
+    const values = trace[dimension];
+    if (!Array.isArray(values)) continue;
+    for (const value of values) {
+      if (!Number.isFinite(value)) continue;
+      low = Math.min(low, value);
+      high = Math.max(high, value);
+    }
+  }
+  if (low <= high) Object.assign(axis, dataAxisTicks(low, high, axis.type === "log", axis.autorange === "reversed"));
 }
 
 function validateLogAxes(layout: RecordValue, traces: RecordValue[]): void {
@@ -160,6 +185,8 @@ export function applyNativeParameters<TTrace extends object, TLayout extends obj
   const layout = { ...payload.layout };
   const layoutRecord = layout as RecordValue;
   const byId = new Map<string, RecordValue>();
+  const dataAxes = new Map<string, string>();
+  const gridStyles = new Map<string, { color?: string; opacity?: number }>();
   let legendPosition: string | undefined;
   for (const trace of traces) {
     if (typeof trace.uid !== "string") continue;
@@ -182,13 +209,28 @@ export function applyNativeParameters<TTrace extends object, TLayout extends obj
       const axis = layoutRecord[key];
       if (!record(axis)) throw new TypeError(`Unknown Plotly axis: ${target.id}`);
       const updatedAxis = { ...axis };
-      applyAxis(updatedAxis, target.field, value as string);
+      if (target.field === "grid_color" || target.field === "grid_opacity") {
+        const style = gridStyles.get(key) ?? {};
+        if (target.field === "grid_color") style.color = value as string;
+        else style.opacity = value as number;
+        gridStyles.set(key, style);
+      } else {
+        applyAxis(updatedAxis, target.field, value as string | boolean);
+        if (target.field === "direction" && target.range === "data") dataAxes.set(key, target.id);
+      }
       layoutRecord[key] = updatedAxis;
     } else {
       legendPosition = value as string;
     }
   }
   validateLogAxes(layoutRecord, traces);
+  for (const [key, id] of dataAxes) setDataTicks(layoutRecord[key] as RecordValue, id, traces);
+  for (const [key, { color, opacity }] of gridStyles) {
+    if (color === undefined || opacity === undefined) throw new TypeError("Plotly grid color and opacity require both bindings");
+    const axis = layoutRecord[key] as RecordValue;
+    axis.gridcolor = gridColor(color, opacity);
+    axis.minor = { ...(record(axis.minor) ? axis.minor : {}), gridcolor: gridColor(color, opacity * 0.6) };
+  }
   if (legendPosition !== undefined) {
     const legend = record(layoutRecord.legend) ? layoutRecord.legend : {};
     layoutRecord.legend = { ...legend, ...legendPlacement(legendPosition, traces, layoutRecord) };

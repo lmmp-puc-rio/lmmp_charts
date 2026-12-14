@@ -22,13 +22,16 @@ export type PlotlyPoints = readonly (readonly [number, number])[];
 export type PlotlyParameterSpec =
   | { type: "points"; value: PlotlyPoints }
   | { type: "string" | "color"; value: string }
+  | { type: "boolean"; value: boolean }
+  | { type: "number"; value: number }
   | { type: "enum"; value: string; options: string[] };
 
 export type PlotlyBinding = {
   parameter: string;
   target:
     | { kind: "series"; id: string; field: "points" | "name" | "color" | "dash" }
-    | { kind: "axis"; id: string; field: "title" | "scale" | "direction" }
+    | { kind: "axis"; id: string; field: "title" | "scale" | "show_grid" | "grid_color" | "grid_opacity" }
+    | { kind: "axis"; id: string; field: "direction"; range?: "data" }
     | { kind: "legend"; id: "legend"; field: "position" };
 };
 

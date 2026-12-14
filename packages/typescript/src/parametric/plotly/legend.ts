@@ -52,11 +52,13 @@ function automaticCorner(traces: Record<string, unknown>[], layout: Record<strin
     return [{ x: x as number[], y: y as number[], labelLength: [...name].length }];
   });
   if (!series.length) return corners[0];
-  const axis = (name: string) => layout[name] as { type?: string; autorange?: string } | undefined;
+  const axis = (name: string) => layout[name] as { type?: string; autorange?: string; range?: [number, number] } | undefined;
   const xAxis = axis("xaxis");
   const yAxis = axis("yaxis");
-  const xs = displayCoordinates(series.map(item => item.x), xAxis?.type === "log", xAxis?.autorange === "reversed");
-  const ys = displayCoordinates(series.map(item => item.y), yAxis?.type === "log", yAxis?.autorange === "reversed");
+  const descending = (spec: ReturnType<typeof axis>) => spec?.autorange === "reversed" ||
+    (spec?.range !== undefined && spec.range[0] > spec.range[1]);
+  const xs = displayCoordinates(series.map(item => item.x), xAxis?.type === "log", descending(xAxis));
+  const ys = displayCoordinates(series.map(item => item.y), yAxis?.type === "log", descending(yAxis));
   const curves = xs.map((x, group) => x.map((value, index): Point => [value, ys[group]![index]!]));
   const width = Math.min(0.54, Math.max(0.22, 0.10 + 0.008 * Math.max(...series.map(item => item.labelLength))));
   const height = Math.min(0.94, Math.max(0.12, 0.04 + 0.055 * series.length));
