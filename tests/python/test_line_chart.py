@@ -1,4 +1,5 @@
 import json
+import math
 import unittest
 
 from lmmp_charts import AxisSpec, LineChart, LineChartConfig, LineSeries
@@ -24,7 +25,8 @@ class LineChartTests(unittest.TestCase):
         self.assertEqual(second["line"]["color"], "#A2482C")
         x_axis = payload["layout"]["xaxis"]
         self.assertEqual((x_axis["title"]["text"], x_axis["type"], x_axis["autorange"]),
-                         ("Saturação", "log", "reversed"))
+                         ("Saturação", "log", False))
+        self.assertEqual(x_axis["range"], [math.log10(x_axis["tickvals"][-1]), math.log10(x_axis["tickvals"][0])])
         self.assertEqual(payload["layout"]["yaxis"]["title"]["text"], "Pressão")
 
     def test_reference_style_and_latex_labels_preserve_default_linear_scales(self):
@@ -54,7 +56,7 @@ class LineChartTests(unittest.TestCase):
         self.assertIn({"parameter": "series.pc.points", "target": {
             "kind": "series", "id": "pc", "field": "points",
         }}, contract["bindings"])
-        self.assertEqual(len(contract["bindings"]), 11)
+        self.assertEqual(len(contract["bindings"]), 17)
         self.assertEqual(contract["parameters"]["legend.position"]["value"], "auto")
 
     def test_legend_avoids_line_segments_and_respects_axis_direction_and_fixed_corner(self):
@@ -79,6 +81,28 @@ class LineChartTests(unittest.TestCase):
             LineChartConfig([first, first])
         with self.assertRaisesRegex(ValueError, "axis Y.*positive"):
             LineChartConfig([first], y_axis=AxisSpec(scale="log"))
+
+    def test_grid_style_and_end_ticks_are_set_independently_per_axis(self):
+        chart = LineChart(LineChartConfig(
+            (LineSeries("series", "Dados", ((0.15, 70), (0.92, 2))),),
+            x_axis=AxisSpec(show_grid=False),
+            y_axis=AxisSpec(scale="log", direction="descending", grid_color="#336699", grid_opacity=0.5),
+        ))
+        payload = chart.generate_parametric()
+        x_axis, y_axis = (payload["layout"][key] for key in ("xaxis", "yaxis"))
+        self.assertFalse(x_axis["showgrid"])
+        self.assertFalse(x_axis["minor"]["showgrid"])
+        self.assertTrue(y_axis["showgrid"])
+        self.assertEqual(y_axis["gridcolor"], "rgba(51,102,153,0.5)")
+        self.assertEqual(y_axis["minor"]["gridcolor"], "rgba(51,102,153,0.3)")
+        self.assertEqual(x_axis["range"], [x_axis["tickvals"][0], x_axis["tickvals"][-1]])
+        self.assertEqual(y_axis["range"], [math.log10(y_axis["tickvals"][-1]), math.log10(y_axis["tickvals"][0])])
+        parameters = payload["parametric"]["parameters"]
+        self.assertEqual(parameters["axes.x.show_grid"], {"type": "boolean", "value": False})
+        self.assertEqual(parameters["axes.y.grid_opacity"], {"type": "number", "value": 0.5})
+        for values in ({"show_grid": 1}, {"grid_color": "red"}, {"grid_opacity": 1.2}):
+            with self.subTest(values=values), self.assertRaises(ValueError):
+                AxisSpec(**values)
 
     def test_configuration_copies_input_sequences(self):
         points = [[1, 2]]
