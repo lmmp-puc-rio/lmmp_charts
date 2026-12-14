@@ -18,10 +18,12 @@ PYTHON_SOURCE = REPOSITORY_ROOT / "packages" / "python" / "src"
 if str(PYTHON_SOURCE) not in sys.path:
     sys.path.insert(0, str(PYTHON_SOURCE))
 
-from lmmp_charts import InterfacialChart, Wettability  # noqa: E402
+from lmmp_charts import InterfacialChart, LineChart, LineChartConfig, Wettability  # noqa: E402
 
 CONFIG_PATH = REPOSITORY_ROOT / "examples" / "interface_config.json"
+LINE_ROOT = EXAMPLE_ROOT.parent / "line_chart_playground"
 TYPESCRIPT_DIST = REPOSITORY_ROOT / "packages" / "typescript" / "dist"
+MATHJAX_BUNDLE = TYPESCRIPT_DIST.parent / "node_modules" / "mathjax" / "es5" / "tex-svg.js"
 MAX_BODY_BYTES = 64 * 1024
 JAVASCRIPT = "application/javascript; charset=utf-8"
 JSON = "application/json; charset=utf-8"
@@ -59,9 +61,22 @@ class PlaygroundHandler(BaseHTTPRequestHandler):
             "/": (EXAMPLE_ROOT / "index.html", "text/html; charset=utf-8"),
             "/app.js": (EXAMPLE_ROOT / "app.js", JAVASCRIPT),
             "/api/example": (CONFIG_PATH, JSON),
+            "/line": (LINE_ROOT / "index.html", "text/html; charset=utf-8"),
+            "/line/": (LINE_ROOT / "index.html", "text/html; charset=utf-8"),
+            "/line/app.js": (LINE_ROOT / "app.js", JAVASCRIPT),
         }
+        if path == "/api/line/parametric":
+            model = LineChartConfig.from_json_file(LINE_ROOT / "example.json")
+            self._json(200, LineChart(model).generate_parametric())
+            return
         if path == "/vendor/plotly.js":
             self._respond(200, plotly_bundle(), JAVASCRIPT)
+            return
+        if path == "/vendor/mathjax.js":
+            if not MATHJAX_BUNDLE.is_file():
+                self._json(404, {"error": "Instale o MathJax com npm --prefix packages/typescript install."})
+                return
+            self._respond(200, MATHJAX_BUNDLE.read_bytes(), JAVASCRIPT)
             return
         if path.startswith("/typescript/"):
             relative = unquote(path.removeprefix("/typescript/"))
