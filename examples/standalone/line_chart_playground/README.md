@@ -15,12 +15,17 @@ os controles. As edições automáticas chamam `PlotlyRenderer.updateParameters(
 - Para mudar os pontos, informe um par `X, Y` por linha. Use ponto para decimais.
 - Edite o nome na legenda, a cor ou o estilo de cada série.
 - Altere o título, a escala e a direção de cada eixo. Os pontos de um eixo logarítmico precisam ter coordenadas positivas nesse eixo.
+- Use **Exibir grade**, **Cor da grade** e **Opacidade da grade** para ajustar cada eixo separadamente. A opacidade vai de `0` (transparente) a `1` (opaca).
 - Na posição **Automática**, a legenda escolhe o canto que cobre menos curvas. Você também pode fixar qualquer um dos quatro cantos.
 
 O exemplo começa com ambos os eixos lineares. Para experimentar um gráfico
 log–log, selecione **Logarítmica** nos dois eixos. O estilo padrão usa fundo
 branco, uma moldura fina nos quatro lados, marcas voltadas para dentro e
 grades principal e secundária em cinza claro.
+
+Na escala calculada a partir das séries, o primeiro e o último valores
+marcados coincidem com os limites do eixo. Isso também vale para eixos
+logarítmicos e descendentes.
 
 ## Estilo do traço no JSON
 
@@ -94,6 +99,9 @@ ela cobriria em cada canto, levando em conta a escala e a direção dos eixos.
 | `axes.x.title` e `axes.y.title` | Título de cada eixo |
 | `axes.x.scale` e `axes.y.scale` | `linear` ou `log` |
 | `axes.x.direction` e `axes.y.direction` | `ascending` ou `descending` |
+| `axes.x.show_grid` e `axes.y.show_grid` | `true` para exibir ou `false` para ocultar a grade |
+| `axes.x.grid_color` e `axes.y.grid_color` | Cor em `#RRGGBB` |
+| `axes.x.grid_opacity` e `axes.y.grid_opacity` | Número de `0` a `1`, aplicado à grade principal e atenuado na secundária |
 | `legend.position` | `auto`, `top-right`, `top-left`, `bottom-right` ou `bottom-left` |
 
 `<id>` é definido no Python para cada série, por exemplo `series.pc.points`.
