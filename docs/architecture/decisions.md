@@ -51,3 +51,13 @@
 4. `PlotlyRenderer.updateParameters()` atualiza localmente com `Plotly.react()`. Outros parâmetros ou mudanças não declaradas continuam exigindo geração no backend.
 
 **Status:** implementado para `InterfacialChart`; o contrato nativo de bindings `parametric/plotly` permanece futuro.
+
+## 2026-12-13 — LineChart e duas variantes de bindings Plotly
+
+1. `LineChart` recebe uma configuração com séries identificadas, pares de pontos, estilos de linha e eixos. O padrão Chart + Builder permite a `PcChart` e `KRelChart` fornecer presets e reutilizar essa configuração por composição.
+2. `lmmp-parametric-plotly/1.0.0` aceita duas variantes no mesmo `PlotlyRenderer`. `InterfacialChart` entrega `parametric.document`. `LineChart` entrega `parametric.parameters` e `parametric.bindings` com alvos nativos de Plotly.
+3. O renderer escolhe a variante pelo conteúdo de `parametric`. Categorias de GUI como `axisChart` e `drawingChart` podem orientar os controles da aplicação independentemente da variante.
+4. Bindings nativos identificam séries pelo ID estável e eixos pelo ID explícito. A substituição de pontos valida e aplica os pares X/Y juntos. A GUI pode editar as séries existentes e os dois eixos sem nova requisição.
+5. O formato do payload e a versão de desenvolvimento dos pacotes seguem independentes. Os pacotes Python e npm permanecem em `0.4.0`.
+
+**Status:** `LineChart` e seu playground implementados na branch de desenvolvimento. Presets de domínio e composição entre charts seguem como incrementos futuros.

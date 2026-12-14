@@ -23,9 +23,10 @@ lmmp_charts/
 │   │       ├── parametric/
 │   │       │   ├── expressions/ # Avaliação declarativa compartilhável
 │   │       │   ├── svg/         # Documento, validação e bindings SVG
-│   │       │   └── plotly/      # Bindings paramétricos PLANEJADOS
+│   │       │   └── plotly/      # Emissão dos bindings nativos Plotly
 │   │       └── rendering/
 │   │           ├── plotly/
+│   │           │   ├── line_builder.py        # Figura Plotly do LineChart
 │   │           │   ├── interfacial_builder.py # Composição da figura Plotly
 │   │           │   ├── flat_interface.py      # Interface plana
 │   │           │   └── corner_interface.py     # Interface no canto
@@ -37,7 +38,7 @@ lmmp_charts/
 │           ├── parametric/
 │           │   ├── expressions/ # Avaliador equivalente ao Python
 │           │   ├── svg/         # Validação e cálculo de patches SVG
-│           │   └── plotly/      # Contrato nativo de bindings Plotly (futuro)
+│           │   └── plotly/      # Validação e aplicação dos bindings nativos
 │           ├── renderers/
 │           │   ├── plotly/  # PlotlyRenderer: exibição/atualização do payload Python
 │           │   └── svg/     # Sanitização e atualização SVG segura
@@ -56,10 +57,10 @@ lmmp_charts/
 - Em Python, `rendering/<technology>/` produz a representação inicial. O fluxo Plotly implementado é `models` + `geometry` -> `charts/InterfacialChart` -> `rendering/plotly` -> payload Plotly.
 - `geometry/Rectangle`, `geometry/Triangle` e `geometry/CurveGeometry` são componentes geométricos sem conhecimento de gráficos específicos. `geometry/InterfacialGeometry` compõe essas primitivas para calcular as regiões e curvas interfaciais.
 - `rendering/svg/InterfacialBuilder` usa `geometry/` para gerar o diagrama v5 completo como `ParametricSvgDocument`, com bindings para ângulos, cores e textos. Ele não sanitiza markup para inserção no DOM.
-- `parametric/expressions/` avalia a gramática declarativa compartilhada. O consumidor SVG e a atualização local Plotly usam as expressões do documento SVG atual; isso não implementa um contrato nativo de bindings em `parametric/plotly/`.
+- `parametric/expressions/` avalia a gramática declarativa usada pelo consumidor SVG e pela atualização local Plotly do `InterfacialChart`.
 - `parametric/svg/` contém o documento versionado `lmmp-parametric-svg` e calcula patches SVG; isso não sanitiza nem insere markup no DOM.
-- `parametric/plotly/` continua reservado para um contrato nativo futuro que defina bindings diretamente em `data`/`layout`.
-- `renderers/plotly/PlotlyRenderer` valida o payload `{ data, layout, config }` e delega a exibição ao Plotly.js injetado. Com `generate_parametric()`, `updateParameters()` avalia o documento SVG anexado, mapeia apenas os targets aprovados para traces/annotations Plotly e redesenha localmente sem calcular fórmulas científicas no TypeScript.
+- `parametric/plotly/` emite e aplica bindings diretamente em `data`/`layout`, identificando séries e eixos por ID. `LineChart` usa essa variante para pontos, legenda, estilo e eixos.
+- `renderers/plotly/PlotlyRenderer` valida o payload `{ data, layout, config }` e delega a exibição ao Plotly.js injetado. `updateParameters()` aplica os bindings nativos do `LineChart` ou avalia o documento SVG anexado pelo `InterfacialChart` e mapeia seus alvos autorizados para traces e anotações.
 - `renderers/svg/SvgRenderer` recria no DOM somente elementos e atributos allowlisted, valida os patches e aplica atualizações sem duplicar fórmulas científicas específicas. Não insira diretamente o markup transportado no DOM.
 - No TypeScript, `renderers/<technology>/` exibe/atualiza no navegador; não duplica fórmulas científicas específicas.
 
@@ -94,10 +95,11 @@ valida e aplica esses patches ao DOM sanitizado. Assim, as fórmulas descritas
 pelo Python podem ser reavaliadas no navegador a cada mudança de parâmetro.
 
 O `PlotlyRenderer` recebe `{ data, layout, config }` e delega ao Plotly.js
-injetado pela aplicação. Para atualizações locais, `generate_parametric()`
-anexa o contrato SVG; o renderer reaproveita seus parâmetros, expressões e
-restrições e mapeia os bindings para os traces/annotations allowlisted. O
-arquivo-fonte editável está em
+injetado pela aplicação. O `LineChart` usa `parametric.parameters` e
+`parametric.bindings` para endereçar séries e eixos diretamente. No
+`InterfacialChart`, `generate_parametric()` anexa o documento SVG e o renderer
+reaproveita suas expressões e restrições. O diagrama mostra esse fluxo do
+`InterfacialChart`. O arquivo-fonte editável está em
 [`diagrams/typescript_dependencies.mmd`](diagrams/typescript_dependencies.mmd).
 
 ![Dependências do pacote TypeScript](diagrams/typescript_dependencies.svg)
@@ -105,6 +107,7 @@ arquivo-fonte editável está em
 ## Design dos Builders
 
 - `charts/interfacial_chart.py` define `InterfacialChart`, interface pública e coordenação.
+- `charts/line_chart.py` define `LineChart`. `rendering/plotly/line_builder.py` converte as séries e os eixos de `LineChartConfig` em uma figura Plotly.
 - `rendering/plotly/interfacial_builder.py` define `InterfacialBuilder`, que constrói a representação Plotly usando a geometria compartilhada.
 - Os renderers Plotly ficam em módulos nomeados pelo componente físico representado (`flat_interface.py` e `corner_interface.py`), não pelas primitivas geométricas usadas no cálculo.
 - `rendering/svg/interfacial_builder.py` define um `InterfacialBuilder` separado no namespace SVG; ele produz um documento paramétrico sem alterar a saída Plotly padrão.

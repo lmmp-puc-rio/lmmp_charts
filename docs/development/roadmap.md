@@ -7,4 +7,4 @@
 5. Testar integração real no navegador/Tauri, perfis de latência e a equivalência com as geometrias aprovadas.
 6. Registrar resultados no repositório e só avançar para novos gráficos após aprovação do escopo de cada incremento.
 
-O contrato SVG inclui renderização segura no DOM e um playground standalone. `InterfacialChart.generate_parametric()` permite atualizar no frontend os ângulos, nomes e cores definidos no contrato SVG sem nova requisição. Um contrato nativo `parametric/plotly`, wrappers React e testes de navegador automatizados continuam pendentes.
+O contrato SVG inclui renderização segura no DOM e um playground standalone. `InterfacialChart.generate_parametric()` permite atualizar no frontend os ângulos, nomes e cores definidos no contrato SVG sem nova requisição. O `LineChart` usa bindings nativos de Plotly para editar séries e eixos e pode ser testado no playground `/line`. Os próximos gráficos de linha previstos são os presets `PcChart` e `KRelChart`. Wrappers React e uma suíte de navegador no repositório continuam pendentes.

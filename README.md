@@ -31,6 +31,20 @@ interactive_payload = InterfacialChart(model).generate_parametric()
 
 `kaleido` é dependência opcional para exportações estáticas (`.[image]`); Chrome/Chromium pode ser necessário.
 
+### Exportar um LineChart em PNG e SVG
+
+O [exemplo Python de exportação](examples/line_chart_to_image.py) gera os dois
+arquivos em `dist/line-chart/`. Execute na raiz do repositório.
+
+```bash
+uv run --with './packages/python[image]' python examples/line_chart_to_image.py
+```
+
+Use `--format png` ou `--format svg` para gerar só um formato e `--output-dir`
+para escolher o destino. O Kaleido renderiza a figura com um navegador Chromium
+instalado. Defina `BROWSER_PATH` se quiser indicar o executável, por exemplo o
+Microsoft Edge. [Exportação estática no Plotly](https://plotly.com/python/static-image-export/)
+
 ## TypeScript — desenvolvimento
 
 ```bash
@@ -53,7 +67,9 @@ Python. Depois de compilar o TypeScript, execute na raiz do repositório.
 uv run --with ./packages/python python examples/standalone/interfacial_plotly_playground/server.py
 ```
 
-Acesse `http://127.0.0.1:8767`.
+Acesse `http://127.0.0.1:8767` para o gráfico interfacial ou
+[`/line`](examples/standalone/line_chart_playground/README.md) no mesmo servidor
+para editar séries e eixos do `LineChart`.
 
 ```bash
 PYTHONPATH=packages/python/src python examples/standalone/interfacial_svg_playground/server.py

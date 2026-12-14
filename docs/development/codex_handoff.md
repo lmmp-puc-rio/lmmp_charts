@@ -10,7 +10,7 @@ Desenvolver a biblioteca reutilizável `lmmp_charts` (Python e TypeScript), adot
 - Python `charts/` para a classe pública `InterfacialChart`; `rendering/plotly/interfacial_builder.py` e `rendering/svg/interfacial_builder.py` definem builders `InterfacialBuilder` separados por namespace.
 - `geometry/Rectangle`, `geometry/Triangle` e `geometry/CurveGeometry` são genéricos; `geometry/InterfacialGeometry` compõe essas primitivas para calcular coordenadas sem depender de um formato de renderização.
 - **Não utilizar `scene/`.** Abstrações comuns podem ser adicionadas mais tarde mediante necessidade comprovada e aprovação.
-- A camada paramétrica fica sob `parametric/`: `expressions/` avalia a gramática declarativa e `svg/` contém o documento/bindings compartilhado com as atualizações locais do Plotly. Um contrato nativo `parametric/plotly` ainda não existe.
+- A camada paramétrica fica sob `parametric/`. `expressions/` avalia a gramática declarativa e `svg/` contém o documento reaproveitado pelo `InterfacialChart`. `plotly/` contém os bindings diretos usados pelo `LineChart`.
 - O avaliador gera SVG paths; `PlotlyRenderer` converte apenas os targets allowlisted desses bindings para traces e annotations do `InterfacialChart`.
 - Python `InterfacialChart.generate()` por padrão retorna figura Plotly.js `dict` (data, layout, config). `generate_parametric()` acrescenta um documento paramétrico para atualizações sem request e preserva o retorno padrão.
 - Referência visual interfacial **v5** congelada; preservar geometria, estilos, traços, anotações e posição das fases.
@@ -21,7 +21,7 @@ Desenvolver a biblioteca reutilizável `lmmp_charts` (Python e TypeScript), adot
 
 Implementado: modelos, geometria, gráfico Plotly de referência, façade `InterfacialChart`, avaliadores em `parametric/expressions`, documento SVG paramétrico em `parametric/svg` e cálculo de patches, builders Python Plotly/SVG, `SvgRenderer` e `PlotlyRenderer` TypeScript. `InterfacialChart.generate_parametric()` fornece os bindings para atualização local Plotly.
 
-Não implementado: contrato nativo de bindings em `parametric/plotly`, testes automatizados em navegador e wrappers React definitivos. `PlotlyRenderer` mapeia os bindings SVG aprovados aos traces Plotly, sem duplicar geometria científica. O markup SVG gerado continua sendo transporte não confiável e não deve ser inserido diretamente no DOM; usar `SvgRenderer`.
+`LineChart` e o playground em `/line` usam os bindings nativos de `parametric/plotly` para editar séries e eixos. Presets `PcChart` e `KRelChart`, composição de figuras e wrappers React definitivos seguem como incrementos futuros. Para exibir o SVG transportado, use `SvgRenderer`.
 
 Versões: pacote Python e npm `0.4.0` (desenvolvimento, sem release); contrato SVG `1.0.0`.
 
