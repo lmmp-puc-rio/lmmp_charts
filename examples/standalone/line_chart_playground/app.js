@@ -6,6 +6,7 @@ const labels = {
   name: "Nome na legenda", color: "Cor", dash: "Estilo do traço",
   points: "Pontos (um par X, Y por linha)", title: "Título", scale: "Escala", direction: "Direção",
   position: "Posição da legenda",
+  show_grid: "Exibir grade", grid_color: "Cor da grade", grid_opacity: "Opacidade da grade (0 a 1)",
 };
 const optionLabels = {
   linear: "Linear", log: "Logarítmica", ascending: "Ascendente", descending: "Descendente",
@@ -25,13 +26,26 @@ function createInput(key, spec, field) {
   const tag = spec.type === "points" ? "textarea" : spec.type === "enum" ? "select" : "input";
   const control = document.createElement(tag);
   control.name = key;
-  if (tag === "input") control.type = spec.type === "color" ? "color" : "text";
+  if (tag === "input") {
+    const inputTypes = { boolean: "checkbox", number: "number", color: "color", string: "text" };
+    control.type = inputTypes[spec.type];
+  }
   if (tag === "textarea") control.rows = 5;
   if (tag === "select") {
     for (const option of spec.options) control.add(new Option(optionLabels[option] ?? option, option));
   }
-  control.value = spec.type === "points" ? spec.value.map(pair => pair.join(", ")).join("\n") : spec.value;
+  if (spec.type === "boolean") {
+    control.checked = spec.value;
+  } else {
+    control.value = spec.type === "points" ? spec.value.map(pair => pair.join(", ")).join("\n") : spec.value;
+  }
+  if (spec.type === "number") {
+    control.min = "0";
+    control.max = "1";
+    control.step = "0.01";
+  }
   const label = document.createElement("label");
+  if (spec.type === "boolean") label.className = "checkbox-field";
   label.append(labels[field], control);
   return label;
 }
@@ -44,6 +58,15 @@ function readPoints(text) {
     }
     return values.map(Number);
   });
+}
+
+function readInput(control, spec) {
+  switch (spec.type) {
+    case "points": return readPoints(control.value);
+    case "boolean": return control.checked;
+    case "number": return control.valueAsNumber;
+    default: return control.value;
+  }
 }
 
 async function start() {
@@ -80,8 +103,8 @@ async function start() {
     queue = queue.then(async () => {
       if (edit !== latest) return;
       try {
-        const updates = Object.fromEntries(Array.from(new FormData(form), ([name, value]) => [
-          name, parameters[name].type === "points" ? readPoints(value) : value,
+        const updates = Object.fromEntries(Array.from(form.querySelectorAll("[name]"), control => [
+          control.name, readInput(control, parameters[control.name]),
         ]));
         await renderer.updateParameters(updates);
         if (edit === latest) setStatus("Figura atualizada no navegador.");
