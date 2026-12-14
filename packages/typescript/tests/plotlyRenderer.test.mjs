@@ -267,6 +267,47 @@ test("repositions the automatic legend after edits and honors a fixed corner", a
   assert.deepEqual(anchors(), ["left", "top"]);
 });
 
+test("updates axis grids independently and labels both bounds after changing data and scale", async () => {
+  const plotly = createPlotly();
+  const renderer = new PlotlyRenderer(plotly);
+  const input = nativePayload();
+  input.layout.yaxis.showgrid = true;
+  input.parametric.bindings.find(binding => binding.parameter === "axes.x.direction").target.range = "data";
+  const grid = {
+    show_grid: { type: "boolean", value: true },
+    grid_color: { type: "color", value: "#DADADA" },
+    grid_opacity: { type: "number", value: 1 },
+  };
+  for (const [field, spec] of Object.entries(grid)) {
+    const parameter = `axes.x.${field}`;
+    input.parametric.parameters[parameter] = spec;
+    input.parametric.bindings.push({ parameter, target: { kind: "axis", id: "x", field } });
+  }
+
+  await renderer.mount({}, input);
+  let axis = plotly.calls.at(-1)[3].xaxis;
+  assert.deepEqual(axis.range, [axis.tickvals[0], axis.tickvals.at(-1)]);
+  await renderer.updateParameters({
+    "series.series.points": [[1, 2], [100, 5]],
+    "axes.x.scale": "log",
+    "axes.x.direction": "descending",
+    "axes.x.show_grid": false,
+    "axes.x.grid_color": "#336699",
+    "axes.x.grid_opacity": 0.5,
+  });
+  const layout = plotly.calls.at(-1)[3];
+  axis = layout.xaxis;
+  assert.deepEqual(axis.range, [Math.log10(axis.tickvals.at(-1)), Math.log10(axis.tickvals[0])]);
+  assert.deepEqual(axis.range, [2, 0]);
+  assert.equal(axis.showgrid, false);
+  assert.equal(axis.minor.showgrid, false);
+  assert.equal(axis.gridcolor, "rgba(51,102,153,0.5)");
+  assert.equal(axis.minor.gridcolor, "rgba(51,102,153,0.3)");
+  assert.equal(layout.yaxis.showgrid, true);
+  await assert.rejects(renderer.updateParameters({ "axes.x.grid_opacity": 1.1 }), /Invalid Plotly parameter/);
+  assert.equal(plotly.calls.length, 2);
+});
+
 test("rejects mixed contract variants and targets outside the native allowlist", async () => {
   const plotly = createPlotly();
   const renderer = new PlotlyRenderer(plotly);
