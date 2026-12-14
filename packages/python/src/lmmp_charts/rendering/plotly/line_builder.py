@@ -8,6 +8,7 @@ import plotly.graph_objects as go
 
 from lmmp_charts.models.line import AxisSpec, LineChartConfig
 
+from .axis import axis_ticks, grid_color
 from .legend import legend_layout
 from .styles import RENDER_CONFIG
 
@@ -19,11 +20,11 @@ def _label(text: str) -> str:
     return html.escape(text)
 
 
-def axis_layout(axis: AxisSpec) -> dict[str, Any]:
+def axis_layout(axis: AxisSpec, low: float, high: float) -> dict[str, Any]:
     return {
         "title": {"text": _label(axis.title), "standoff": 12},
         "type": axis.scale,
-        "autorange": True if axis.direction == "ascending" else "reversed",
+        **axis_ticks(axis, low, high),
         "automargin": True,
         "showline": True,
         "linecolor": "#454545",
@@ -32,12 +33,12 @@ def axis_layout(axis: AxisSpec) -> dict[str, Any]:
         "ticks": "inside",
         "tickcolor": "#555555",
         "ticklen": 5,
-        "showgrid": True,
-        "gridcolor": "#DADADA",
+        "showgrid": axis.show_grid,
+        "gridcolor": grid_color(axis.grid_color, axis.grid_opacity),
         "zeroline": False,
         "minor": {
-            "showgrid": True,
-            "gridcolor": "#E8E8E8",
+            "showgrid": axis.show_grid,
+            "gridcolor": grid_color(axis.grid_color, axis.grid_opacity * 0.6),
             "griddash": "dot",
             "ticks": "inside",
             "tickcolor": "#666666",
@@ -56,10 +57,12 @@ class LineBuilder:
                 name=_label(series.name), line={"color": series.color, "dash": series.dash},
             ))
         figure = go.Figure(data=traces)
+        x_min, x_max = min(min(trace.x) for trace in traces), max(max(trace.x) for trace in traces)
+        y_min, y_max = min(min(trace.y) for trace in traces), max(max(trace.y) for trace in traces)
         figure.update_layout(
             template="none",
-            xaxis=axis_layout(model.x_axis),
-            yaxis=axis_layout(model.y_axis),
+            xaxis=axis_layout(model.x_axis, x_min, x_max),
+            yaxis=axis_layout(model.y_axis, y_min, y_max),
             paper_bgcolor="#FFFFFF",
             plot_bgcolor="#FFFFFF",
             font={"family": "Arial, sans-serif", "color": "#303030"},

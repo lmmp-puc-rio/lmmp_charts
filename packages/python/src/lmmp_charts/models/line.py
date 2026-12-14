@@ -29,6 +29,9 @@ class AxisSpec(ConfigModel):
     title: str = ""
     scale: Literal["linear", "log"] = "linear"
     direction: Literal["ascending", "descending"] = "ascending"
+    show_grid: bool = True
+    grid_color: str = "#DADADA"
+    grid_opacity: float = 1.0
 
     def validate(self) -> None:
         if not isinstance(self.title, str) or len(self.title) > MAX_TEXT_LENGTH:
@@ -37,6 +40,13 @@ class AxisSpec(ConfigModel):
             raise ValueError("Axis scale must be linear or log.")
         if self.direction not in AXIS_DIRECTIONS:
             raise ValueError("Axis direction must be ascending or descending.")
+        if not isinstance(self.show_grid, bool):
+            raise ValueError("Axis show_grid must be a boolean.")
+        if not isinstance(self.grid_color, str) or not _COLOR.fullmatch(self.grid_color):
+            raise ValueError("Axis grid color must use #RRGGBB.")
+        if (not isinstance(self.grid_opacity, Real) or isinstance(self.grid_opacity, bool)
+                or not 0 <= self.grid_opacity <= 1):
+            raise ValueError("Axis grid opacity must be a number between 0 and 1.")
 
 
 @dataclass(frozen=True, slots=True)
