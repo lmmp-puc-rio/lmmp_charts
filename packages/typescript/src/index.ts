@@ -7,7 +7,11 @@ export type {
   PlotlyFigurePayload,
   PlotlyJsApi,
   PlotlyParametricDocument,
+  PlotlyNativeParametricDocument,
+  PlotlyBinding,
+  PlotlyParameterSpec,
   PlotlyParameterValues,
+  PlotlyPoints,
   ParametricPlotlyFigurePayload,
 } from "./types/plotly.js";
 export type { Expression, Scalar } from "./parametric/expressions/evaluator.js";

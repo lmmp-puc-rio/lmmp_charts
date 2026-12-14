@@ -8,13 +8,35 @@ export interface PlotlyFigurePayload<
   data: TTrace[];
   layout: TLayout;
   config: TConfig;
-  parametric?: PlotlyParametricDocument;
+  parametric?: PlotlyParametricDocument | PlotlyNativeParametricDocument;
 }
 
 export interface PlotlyParametricDocument {
   format: "lmmp-parametric-plotly";
   version: "1.0.0";
   document: ParametricSvgDocument;
+}
+
+export type PlotlyPoints = readonly (readonly [number, number])[];
+
+export type PlotlyParameterSpec =
+  | { type: "points"; value: PlotlyPoints }
+  | { type: "string" | "color"; value: string }
+  | { type: "enum"; value: string; options: string[] };
+
+export type PlotlyBinding = {
+  parameter: string;
+  target:
+    | { kind: "series"; id: string; field: "points" | "name" | "color" | "dash" }
+    | { kind: "axis"; id: string; field: "title" | "scale" | "direction" }
+    | { kind: "legend"; id: "legend"; field: "position" };
+};
+
+export interface PlotlyNativeParametricDocument {
+  format: "lmmp-parametric-plotly";
+  version: "1.0.0";
+  parameters: Record<string, PlotlyParameterSpec>;
+  bindings: PlotlyBinding[];
 }
 
 export type ParametricPlotlyFigurePayload<
@@ -45,4 +67,4 @@ export interface PlotlyJsApi<
   purge(target: HTMLElement): void;
 }
 
-export type PlotlyParameterValues = ParameterValues;
+export type PlotlyParameterValues = Record<string, ParameterValues[string] | PlotlyPoints>;

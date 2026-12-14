@@ -1,8 +1,12 @@
 import { evaluateBindings, validateParametricDocument } from "../../parametric/svg/document.js";
-import type { ParametricSvgDocument, ParameterValues } from "../../types/parametricSvg.js";
+import { applyNativeParameters, escapePlotlyText, validateNativeDocument } from "../../parametric/plotly/document.js";
+import type { ParameterValues } from "../../types/parametricSvg.js";
 import type {
   PlotlyFigurePayload,
   PlotlyJsApi,
+  PlotlyNativeParametricDocument,
+  PlotlyParameterValues,
+  PlotlyParametricDocument,
 } from "../../types/plotly.js";
 
 type PlotlyRecord = Record<string, unknown>;
@@ -66,16 +70,18 @@ function validatePayload(input: unknown): asserts input is PlotlyFigurePayload {
   }
 }
 
-function validatePlotlyParametricDocument(input: unknown): ParametricSvgDocument | undefined {
+function validatePlotlyParametricDocument(
+  input: unknown,
+): PlotlyParametricDocument | PlotlyNativeParametricDocument | undefined {
   if (!isRecord(input) || input.parametric === undefined) return undefined;
   const parametric = input.parametric;
   if (!isRecord(parametric) ||
       parametric.format !== "lmmp-parametric-plotly" ||
-      parametric.version !== "1.0.0" ||
-      Object.keys(parametric).length !== 3 ||
-      !Object.prototype.hasOwnProperty.call(parametric, "document")) {
+      parametric.version !== "1.0.0") {
     throw new TypeError("Unsupported parametric Plotly document");
   }
+  if (!Object.hasOwn(parametric, "document")) return validateNativeDocument(parametric);
+  if (Object.keys(parametric).length !== 3) throw new TypeError("Unsupported parametric Plotly document");
   const document = validateParametricDocument(parametric.document);
   const expectedParameters = [
     "theta",
@@ -91,7 +97,7 @@ function validatePlotlyParametricDocument(input: unknown): ParametricSvgDocument
       expectedParameters.some(name => !Object.prototype.hasOwnProperty.call(document.parameters, name))) {
     throw new TypeError("Parametric Plotly document has an unsupported parameter set");
   }
-  return document;
+  return { format: parametric.format, version: parametric.version, document };
 }
 
 function readPathTokens(path: string): Array<string | number> {
@@ -263,19 +269,6 @@ function validatePaint(value: string): void {
   }
 }
 
-function escapeHtml(value: string): string {
-  return value.replace(/[&<>"']/g, character => {
-    const entities: Record<string, string> = {
-      "&": "&amp;",
-      "<": "&lt;",
-      ">": "&gt;",
-      "\"": "&quot;",
-      "'": "&#x27;",
-    };
-    return entities[character]!;
-  });
-}
-
 function applyPatches<TTrace extends object, TLayout extends object, TConfig extends object>(
   payload: PlotlyFigurePayload<TTrace, TLayout, TConfig>,
   patches: ReturnType<typeof evaluateBindings>,
@@ -320,7 +313,7 @@ function applyPatches<TTrace extends object, TLayout extends object, TConfig ext
       if (index === undefined || index >= mutableAnnotations.length) {
         throw new TypeError("Unknown Plotly annotation binding");
       }
-      mutableAnnotations[index]!.text = escapeHtml(patch.value);
+      mutableAnnotations[index]!.text = escapePlotlyText(patch.value);
       continue;
     }
     throw new TypeError("Unsupported Plotly binding attribute or value");
@@ -337,8 +330,10 @@ export class PlotlyRenderer<
   private container: HTMLElement | undefined;
   private mounting = false;
   private payload: PlotlyFigurePayload<TTrace, TLayout, TConfig> | undefined;
-  private parametricDocument: ParametricSvgDocument | undefined;
-  private parameterOverrides: ParameterValues = {};
+  private parametricDocument: PlotlyParametricDocument | PlotlyNativeParametricDocument | undefined;
+  private parameterOverrides: PlotlyParameterValues = {};
+  private updateQueue = Promise.resolve();
+  private pendingUpdates = 0;
 
   constructor(private readonly plotly: PlotlyJsApi<TTrace, TLayout, TConfig>) {
     if (!plotly ||
@@ -358,10 +353,11 @@ export class PlotlyRenderer<
     }
     validatePayload(input);
     const document = validatePlotlyParametricDocument(input);
+    const figure = document && "bindings" in document ? applyNativeParameters(input, document, {}) : input;
 
     this.mounting = true;
     try {
-      await this.plotly.newPlot(container, input.data, input.layout, input.config);
+      await this.plotly.newPlot(container, figure.data, figure.layout, figure.config);
       this.container = container;
       this.payload = input;
       this.parametricDocument = document;
@@ -374,30 +370,45 @@ export class PlotlyRenderer<
   async update(input: PlotlyFigurePayload<TTrace, TLayout, TConfig>): Promise<void> {
     const container = this.container;
     if (!container) throw new Error("No Plotly figure is mounted");
-    validatePayload(input);
-    const document = validatePlotlyParametricDocument(input);
-    await this.plotly.react(container, input.data, input.layout, input.config);
-    this.payload = input;
-    this.parametricDocument = document;
-    this.parameterOverrides = {};
+    return this.enqueueUpdate(async () => {
+      validatePayload(input);
+      const document = validatePlotlyParametricDocument(input);
+      const figure = document && "bindings" in document ? applyNativeParameters(input, document, {}) : input;
+      await this.plotly.react(container, figure.data, figure.layout, figure.config);
+      this.payload = input;
+      this.parametricDocument = document;
+      this.parameterOverrides = {};
+    });
   }
 
-  async updateParameters(overrides: ParameterValues): Promise<void> {
+  async updateParameters(overrides: PlotlyParameterValues): Promise<void> {
     const container = this.container;
-    const payload = this.payload;
-    const document = this.parametricDocument;
-    if (!container || !payload) throw new Error("No Plotly figure is mounted");
-    if (!document) throw new Error("The mounted Plotly payload has no parametric document");
+    if (!container) throw new Error("No Plotly figure is mounted");
+    const snapshot = structuredClone(overrides);
+    return this.enqueueUpdate(async () => {
+      const payload = this.payload!;
+      const document = this.parametricDocument;
+      if (!document) throw new Error("The mounted Plotly payload has no parametric document");
 
-    const nextOverrides = { ...this.parameterOverrides, ...overrides };
-    const patches = evaluateBindings(document, nextOverrides);
-    const updated = applyPatches(payload, patches);
-    await this.plotly.react(container, updated.data, updated.layout, updated.config);
-    this.parameterOverrides = nextOverrides;
+      const nextOverrides = { ...this.parameterOverrides, ...snapshot };
+      const updated = "bindings" in document
+        ? applyNativeParameters(payload, document, nextOverrides)
+        : applyPatches(payload, evaluateBindings(document.document, nextOverrides as ParameterValues));
+      await this.plotly.react(container, updated.data, updated.layout, updated.config);
+      this.parameterOverrides = nextOverrides;
+    });
+  }
+
+  private enqueueUpdate(operation: () => Promise<void>): Promise<void> {
+    this.pendingUpdates++;
+    const result = this.updateQueue.then(operation).finally(() => { this.pendingUpdates--; });
+    this.updateQueue = result.catch(() => {});
+    return result;
   }
 
   destroy(): void {
     if (this.mounting) throw new Error("Cannot destroy a Plotly figure while it is mounting");
+    if (this.pendingUpdates) throw new Error("Cannot destroy a Plotly figure while it is updating");
     if (!this.container) return;
     this.plotly.purge(this.container);
     this.container = undefined;

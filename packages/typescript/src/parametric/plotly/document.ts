@@ -1,0 +1,197 @@
+import type {
+  PlotlyFigurePayload, PlotlyNativeParametricDocument, PlotlyParameterSpec,
+  PlotlyParameterValues, PlotlyPoints,
+} from "../../types/plotly.js";
+import { legendPlacement, legendPositions } from "./legend.js";
+
+type RecordValue = Record<string, unknown>;
+
+const lineDashes = new Set(["solid", "dot", "dash", "longdash", "dashdot", "longdashdot"]);
+const scales = new Set(["linear", "log"]);
+const directions = new Set(["ascending", "descending"]);
+const maxParameters = 256;
+const maxPoints = 10_000;
+const fieldTypes = new Map<string, PlotlyParameterSpec["type"]>([
+  ["series.points", "points"], ["series.name", "string"], ["series.color", "color"],
+  ["series.dash", "enum"], ["axis.title", "string"], ["axis.scale", "enum"], ["axis.direction", "enum"],
+  ["legend.position", "enum"],
+]);
+const fieldChoices = new Map([
+  ["series.dash", lineDashes], ["axis.scale", scales], ["axis.direction", directions], ["legend.position", legendPositions],
+]);
+const targetIds = new Map([
+  ["series", /^[A-Za-z][A-Za-z0-9_-]{0,47}$/], ["axis", /^[xy](?:[2-9]|[1-9]\d+)?$/], ["legend", /^legend$/],
+]);
+
+function record(value: unknown): value is RecordValue {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function validPoints(value: unknown): value is PlotlyPoints {
+  if (!Array.isArray(value) || value.length === 0 || value.length > maxPoints) return false;
+  for (const point of value) {
+    if (!Array.isArray(point) || point.length !== 2 ||
+        !Number.isFinite(point[0]) || !Number.isFinite(point[1])) return false;
+  }
+  return true;
+}
+
+function validValue(spec: PlotlyParameterSpec, value: unknown): boolean {
+  if (spec.type === "points") return validPoints(value);
+  if (typeof value !== "string" || value.length > 400 || [...value].length > 200) return false;
+  if (spec.type === "enum") return spec.options.includes(value);
+  if (spec.type === "color") return /^#[0-9a-f]{6}$/i.test(value);
+  return true;
+}
+
+export function validateNativeDocument(input: RecordValue): PlotlyNativeParametricDocument {
+  if (input.format !== "lmmp-parametric-plotly" || input.version !== "1.0.0" ||
+      Object.keys(input).length !== 4 || !record(input.parameters) || !Array.isArray(input.bindings)) {
+    throw new TypeError("Invalid native Plotly document");
+  }
+  const entries = Object.entries(input.parameters);
+  if (!entries.length || entries.length > maxParameters || input.bindings.length > maxParameters) {
+    throw new RangeError("Too many or too few Plotly parameters or bindings");
+  }
+  const parameters = new Map<string, PlotlyParameterSpec>();
+  for (const [key, spec] of entries) {
+    if (!/^[A-Za-z][A-Za-z0-9_.-]{0,127}$/.test(key) || !record(spec) ||
+        (spec.type !== "points" && spec.type !== "string" && spec.type !== "color" && spec.type !== "enum")) {
+      throw new TypeError(`Invalid Plotly parameter: ${key}`);
+    }
+    if (spec.type === "enum" && (!Array.isArray(spec.options) || spec.options.length > 16 ||
+        ![...spec.options].every(option => typeof option === "string" && option.length <= 32))) {
+      throw new TypeError(`Invalid Plotly choices: ${key}`);
+    }
+    const definition = spec as PlotlyParameterSpec;
+    if (!validValue(definition, spec.value)) throw new TypeError(`Invalid Plotly value: ${key}`);
+    parameters.set(key, definition);
+  }
+
+  const targets = new Set<string>();
+  const boundParameters = new Set<string>();
+  for (const binding of input.bindings) {
+    if (!record(binding) || typeof binding.parameter !== "string" || !record(binding.target)) {
+      throw new TypeError("Malformed Plotly binding");
+    }
+    const { kind, id, field } = binding.target;
+    const spec = parameters.get(binding.parameter);
+    if (!spec || typeof kind !== "string" || typeof id !== "string" || typeof field !== "string") {
+      throw new TypeError("Malformed Plotly binding target");
+    }
+    const validId = targetIds.get(kind)?.test(id);
+    const fieldKey = `${kind}.${field}`;
+    const choices = fieldChoices.get(fieldKey);
+    const validOptions = spec.type !== "enum" || (choices && spec.options.every(option => choices.has(option)));
+    const target = `${kind}:${id}:${field}`;
+    if (!validId || spec.type !== fieldTypes.get(fieldKey) || !validOptions || targets.has(target)) {
+      throw new TypeError(`Invalid or duplicate Plotly target: ${target}`);
+    }
+    targets.add(target);
+    boundParameters.add(binding.parameter);
+  }
+  if (boundParameters.size !== entries.length) throw new TypeError("Unbound Plotly parameter");
+  return input as unknown as PlotlyNativeParametricDocument;
+}
+
+export function escapePlotlyText(value: string): string {
+  const entities: Record<string, string> = {
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#x27;",
+  };
+  return value.replace(/[&<>"']/g, character => entities[character]!);
+}
+
+function formatPlotlyLabel(value: string): string {
+  // Plotly hands delimited labels to MathJax. Keep alignment and primes as TeX.
+  if (value.length > 2 && value.startsWith("$") && value.endsWith("$")) {
+    return value.replaceAll("<", "&lt;").replaceAll(">", "&gt;");
+  }
+  return escapePlotlyText(value);
+}
+
+function applySeries(trace: RecordValue, field: string, value: string | PlotlyPoints): void {
+  if (typeof value !== "string") {
+    trace.x = value.map(point => point[0]);
+    trace.y = value.map(point => point[1]);
+  } else if (field === "name") {
+    if (!value.trim()) throw new TypeError("Series name must not be empty");
+    trace.name = formatPlotlyLabel(value);
+  } else {
+    trace.line = { ...(record(trace.line) ? trace.line : {}), [field]: value };
+  }
+}
+
+function applyAxis(axis: RecordValue, field: string, value: string): void {
+  if (field === "title") {
+    axis.title = { ...(record(axis.title) ? axis.title : {}), text: formatPlotlyLabel(value) };
+  } else if (field === "scale") {
+    axis.type = value;
+  } else {
+    axis.autorange = value === "descending" ? "reversed" : true;
+    delete axis.range;
+  }
+}
+
+function validateLogAxes(layout: RecordValue, traces: RecordValue[]): void {
+  for (const trace of traces) {
+    for (const dimension of ["x", "y"] as const) {
+      const id = trace[`${dimension}axis`] ?? dimension;
+      if (typeof id !== "string" || !id.startsWith(dimension)) continue;
+      const axis = layout[`${dimension}axis${id.slice(1)}`];
+      const coordinates = trace[dimension];
+      if (record(axis) && axis.type === "log" && coordinates !== undefined &&
+          (!Array.isArray(coordinates) || ![...coordinates].every(value => Number.isFinite(value) && value > 0))) {
+        throw new RangeError(`Logarithmic axis ${id} requires positive coordinates`);
+      }
+    }
+  }
+}
+
+export function applyNativeParameters<TTrace extends object, TLayout extends object, TConfig extends object>(
+  payload: PlotlyFigurePayload<TTrace, TLayout, TConfig>,
+  document: PlotlyNativeParametricDocument,
+  overrides: PlotlyParameterValues,
+): PlotlyFigurePayload<TTrace, TLayout, TConfig> {
+  for (const name of Object.keys(overrides)) {
+    if (!Object.hasOwn(document.parameters, name)) throw new RangeError(`Unknown Plotly parameter: ${name}`);
+  }
+  const data = payload.data.map(trace => ({ ...trace }));
+  const traces = data as RecordValue[];
+  const layout = { ...payload.layout };
+  const layoutRecord = layout as RecordValue;
+  const byId = new Map<string, RecordValue>();
+  let legendPosition: string | undefined;
+  for (const trace of traces) {
+    if (typeof trace.uid !== "string") continue;
+    if (byId.has(trace.uid)) throw new TypeError(`Duplicate Plotly trace ID: ${trace.uid}`);
+    byId.set(trace.uid, trace);
+  }
+  for (const { parameter, target } of document.bindings) {
+    const spec = document.parameters[parameter]!;
+    const value = Object.hasOwn(overrides, parameter) ? overrides[parameter] : spec.value;
+    if (!validValue(spec, value)) throw new RangeError(`Invalid Plotly parameter: ${parameter}`);
+    if (target.kind === "series") {
+      const trace = byId.get(target.id);
+      if (!trace || (trace.type !== "scatter" && trace.type !== "scattergl")) {
+        throw new TypeError(`Unknown Plotly series: ${target.id}`);
+      }
+      applySeries(trace, target.field, value as string | PlotlyPoints);
+    } else if (target.kind === "axis") {
+      const dimension = target.id[0];
+      const key = `${dimension}axis${target.id.slice(1)}`;
+      const axis = layoutRecord[key];
+      if (!record(axis)) throw new TypeError(`Unknown Plotly axis: ${target.id}`);
+      const updatedAxis = { ...axis };
+      applyAxis(updatedAxis, target.field, value as string);
+      layoutRecord[key] = updatedAxis;
+    } else {
+      legendPosition = value as string;
+    }
+  }
+  validateLogAxes(layoutRecord, traces);
+  if (legendPosition !== undefined) {
+    const legend = record(layoutRecord.legend) ? layoutRecord.legend : {};
+    layoutRecord.legend = { ...legend, ...legendPlacement(legendPosition, traces, layoutRecord) };
+  }
+  return { ...payload, data, layout };
+}
