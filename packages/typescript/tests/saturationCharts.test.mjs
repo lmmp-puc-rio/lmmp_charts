@@ -21,13 +21,11 @@ function example(kind) {
       bindings.push({ parameter, target: { kind: "series", id, field } });
     }
   }
-  if (krel) {
-    parameters.phase = { type: "string", value: "água", format: "label-token" };
-    bindings.push({
-      parameter: "phase", target: { kind: "axis", id: "x", field: "title" },
-      expression: { op: "concat", args: [{ const: "$\\phi_{\\text{" }, { var: "phase" }, { const: "}}\\,[\\%]$" }] },
-    });
-  }
+  parameters.phase = { type: "string", value: "água", format: "label-token" };
+  bindings.push({
+    parameter: "phase", target: { kind: "axis", id: "x", field: "title" },
+    expression: { op: "concat", args: [{ const: "$\\phi_{\\text{" }, { var: "phase" }, { const: "}}\\,[\\%]$" }] },
+  });
   return {
     data: Object.entries(series).map(([uid, points]) => ({
       uid, type: "scatter", x: points.map(([x]) => x), y: points.map(([, y]) => y),
@@ -48,9 +46,10 @@ async function mount(payload) {
   return { renderer, calls };
 }
 
-test("Pc edits points, name and stroke, and recomputes the displayed pressure range", async () => {
+test("Pc edits phase, points, name and stroke, and recomputes the displayed pressure range", async () => {
   const { renderer, calls } = await mount(example("pc"));
   await renderer.updateParameters({
+    phase: "óleo",
     "series.pc.points": [[10, -70], [95, 280]], "series.pc.color": "#ABCDEF", "series.pc.dash": "dot",
     "series.pc.name": "$P_c^{\\mathrm{drenagem}}$",
   });
@@ -59,10 +58,14 @@ test("Pc edits points, name and stroke, and recomputes the displayed pressure ra
   assert.deepEqual(updated.data[0].line, { color: "#ABCDEF", dash: "dot" });
   assert.equal(updated.data[0].name, "$P_c^{\\mathrm{drenagem}}$");
   assert.deepEqual(updated.layout.xaxis.range, [0, 100]);
+  assert.equal(updated.layout.xaxis.title.text, "$\\phi_{\\text{óleo}}\\,[\\%]$");
   assert.ok(updated.layout.yaxis.range[0] <= -70 && updated.layout.yaxis.range[1] >= 280);
   assert.equal(updated.layout.yaxis.title.text, "$P_c$");
   await assert.rejects(renderer.updateParameters({ "series.pc.points": [[101, -1]] }), /Invalid Plotly parameter/);
   await assert.rejects(renderer.updateParameters({ "axes.y.title": "Outro" }), /Unknown Plotly parameter/);
+  for (const phase of ["", "{óleo}", "x".repeat(33)]) {
+    await assert.rejects(renderer.updateParameters({ phase }), /Invalid Plotly parameter/);
+  }
   assert.equal(calls.length, 2);
 });
 
