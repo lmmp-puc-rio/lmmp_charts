@@ -32,6 +32,12 @@ class AxisSpec(ConfigModel):
     show_grid: bool = True
     grid_color: str = "#DADADA"
     grid_opacity: float = 1.0
+    bounds: tuple[float, float] | None = None
+
+    def __post_init__(self) -> None:
+        self.validate()
+        if self.bounds is not None:
+            object.__setattr__(self, "bounds", tuple(float(value) for value in self.bounds))
 
     def validate(self) -> None:
         if not isinstance(self.title, str) or len(self.title) > MAX_TEXT_LENGTH:
@@ -47,6 +53,14 @@ class AxisSpec(ConfigModel):
         if (not isinstance(self.grid_opacity, Real) or isinstance(self.grid_opacity, bool)
                 or not 0 <= self.grid_opacity <= 1):
             raise ValueError("Axis grid opacity must be a number between 0 and 1.")
+        if self.bounds is not None:
+            if (not isinstance(self.bounds, (list, tuple)) or len(self.bounds) != 2
+                    or not all(isinstance(value, Real) and not isinstance(value, bool)
+                               and -math.inf < value < math.inf for value in self.bounds)
+                    or self.bounds[0] >= self.bounds[1]):
+                raise ValueError("Axis bounds must be an increasing pair of finite numbers.")
+            if self.scale == "log" and self.bounds[0] <= 0:
+                raise ValueError("Logarithmic axis bounds must be positive.")
 
 
 @dataclass(frozen=True, slots=True)
@@ -123,6 +137,10 @@ class LineChartConfig(ConfigModel):
         for index, (name, axis) in enumerate((("X", self.x_axis), ("Y", self.y_axis))):
             if not isinstance(axis, AxisSpec):
                 raise TypeError(f"Axis {name} must be an AxisSpec.")
+            if axis.bounds is not None:
+                low, high = axis.bounds
+                if any(not low <= point[index] <= high for series in self.series for point in series.points):
+                    raise ValueError(f"Axis {name} coordinates must be between {low:g} and {high:g}.")
             if axis.scale == "log" and any(
                 point[index] <= 0 for series in self.series for point in series.points
             ):

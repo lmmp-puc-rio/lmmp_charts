@@ -8,9 +8,14 @@ from lmmp_charts.models.line import AXIS_DIRECTIONS, AXIS_SCALES, LEGEND_POSITIO
 def line_parameters(model: LineChartConfig) -> dict[str, Any]:
     parameters: dict[str, Any] = {}
     bindings = []
+    bounds = {axis: list(spec.bounds) for axis, spec in (("x", model.x_axis), ("y", model.y_axis))
+              if spec.bounds is not None}
     for series in model.series:
+        points: dict[str, Any] = {"type": "points", "value": [list(point) for point in series.points]}
+        if bounds:
+            points["bounds"] = bounds.copy()
         fields = {
-            "points": {"type": "points", "value": [list(point) for point in series.points]},
+            "points": points,
             "name": {"type": "string", "value": series.name},
             "color": {"type": "color", "value": series.color},
             "dash": {"type": "enum", "value": series.dash, "options": list(LINE_DASHES)},
@@ -28,6 +33,8 @@ def line_parameters(model: LineChartConfig) -> dict[str, Any]:
             "grid_color": {"type": "color", "value": axis.grid_color},
             "grid_opacity": {"type": "number", "value": float(axis.grid_opacity)},
         }
+        if axis.bounds is not None:
+            del fields["scale"], fields["direction"]
         for field, definition in fields.items():
             key = f"axes.{identifier}.{field}"
             parameters[key] = definition

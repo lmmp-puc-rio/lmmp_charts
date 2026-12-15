@@ -36,6 +36,8 @@ def _tick_coordinates(low: float, high: float, logarithmic: bool) -> list[float]
 
 
 def axis_ticks(axis: AxisSpec, low: float, high: float) -> dict[str, Any]:
+    if axis.bounds is not None:
+        low, high = axis.bounds
     logarithmic = axis.scale == "log"
     if logarithmic:
         start, end = math.log10(low), math.log10(high)
@@ -63,11 +65,12 @@ def axis_ticks(axis: AxisSpec, low: float, high: float) -> dict[str, Any]:
             ticks.insert(0, low)
         if ticks[-1] < high:
             ticks.append(high)
-        ticks = sorted(set(ticks))
-        limits = [math.log10(ticks[0]), math.log10(ticks[-1])]
     else:
-        ticks = sorted(set(_tick_coordinates(low, high, False)))
-        limits = [ticks[0], ticks[-1]]
+        ticks = _tick_coordinates(low, high, False)
+    if axis.bounds is not None:
+        ticks = [low, *(tick for tick in ticks if low < tick < high), high]
+    ticks = sorted(set(ticks))
+    limits = [math.log10(ticks[0]), math.log10(ticks[-1])] if logarithmic else [ticks[0], ticks[-1]]
     if axis.direction == "descending":
         limits.reverse()
     return {"autorange": False, "range": limits, "tickmode": "array", "tickvals": ticks}
