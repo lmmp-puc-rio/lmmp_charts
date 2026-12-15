@@ -1,4 +1,5 @@
 import type { ParametricSvgDocument, ParameterValues } from "./parametricSvg.js";
+import type { Expression } from "../parametric/expressions/evaluator.js";
 
 export interface PlotlyFigurePayload<
   TTrace extends object = object,
@@ -18,16 +19,19 @@ export interface PlotlyParametricDocument {
 }
 
 export type PlotlyPoints = readonly (readonly [number, number])[];
+type PlotlyPointBounds = Partial<Record<"x" | "y", readonly [number, number]>>;
 
 export type PlotlyParameterSpec =
-  | { type: "points"; value: PlotlyPoints }
-  | { type: "string" | "color"; value: string }
+  | { type: "points"; value: PlotlyPoints; bounds?: PlotlyPointBounds }
+  | { type: "string"; value: string; format?: "label-token" }
+  | { type: "color"; value: string }
   | { type: "boolean"; value: boolean }
   | { type: "number"; value: number }
   | { type: "enum"; value: string; options: string[] };
 
 export type PlotlyBinding = {
   parameter: string;
+  expression?: Expression;
   target:
     | { kind: "series"; id: string; field: "points" | "name" | "color" | "dash" }
     | { kind: "axis"; id: string; field: "title" | "scale" | "show_grid" | "grid_color" | "grid_opacity" }
@@ -40,6 +44,7 @@ export interface PlotlyNativeParametricDocument {
   version: "1.0.0";
   parameters: Record<string, PlotlyParameterSpec>;
   bindings: PlotlyBinding[];
+  dataAxes?: string[];
 }
 
 export type ParametricPlotlyFigurePayload<

@@ -2,6 +2,7 @@ import type {
   PlotlyFigurePayload, PlotlyNativeParametricDocument, PlotlyParameterSpec,
   PlotlyParameterValues, PlotlyPoints,
 } from "../../types/plotly.js";
+import { evaluateExpression, references } from "../expressions/evaluator.js";
 import { dataAxisTicks, gridColor } from "./axis.js";
 import { legendPlacement, legendPositions } from "./legend.js";
 
@@ -29,30 +30,46 @@ function record(value: unknown): value is RecordValue {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-function validPoints(value: unknown): value is PlotlyPoints {
+function validBounds(bounds: unknown): boolean {
+  return bounds === undefined || (record(bounds) && Object.entries(bounds).every(([axis, limits]) =>
+    (axis === "x" || axis === "y") && Array.isArray(limits) && limits.length === 2 &&
+    Number.isFinite(limits[0]) && Number.isFinite(limits[1]) && limits[0] < limits[1],
+  ));
+}
+
+function validPoints(value: unknown, bounds?: Extract<PlotlyParameterSpec, { type: "points" }>["bounds"]): value is PlotlyPoints {
   if (!Array.isArray(value) || value.length === 0 || value.length > maxPoints) return false;
   for (const point of value) {
     if (!Array.isArray(point) || point.length !== 2 ||
         !Number.isFinite(point[0]) || !Number.isFinite(point[1])) return false;
+    if (bounds?.x && (point[0] < bounds.x[0] || point[0] > bounds.x[1])) return false;
+    if (bounds?.y && (point[1] < bounds.y[0] || point[1] > bounds.y[1])) return false;
   }
   return true;
 }
 
 function validValue(spec: PlotlyParameterSpec, value: unknown): boolean {
-  if (spec.type === "points") return validPoints(value);
+  if (spec.type === "points") return validPoints(value, spec.bounds);
   if (spec.type === "boolean") return typeof value === "boolean";
   if (spec.type === "number") return typeof value === "number" && Number.isFinite(value) && value >= 0 && value <= 1;
   if (typeof value !== "string" || value.length > 400 || [...value].length > 200) return false;
   if (spec.type === "enum") return spec.options.includes(value);
   if (spec.type === "color") return /^#[0-9a-f]{6}$/i.test(value);
+  if (spec.format === "label-token") {
+    return value === value.trim() && [...value].length <= 32 && /^[\p{L}\p{N}]+(?:[ -][\p{L}\p{N}]+)*$/u.test(value);
+  }
   return true;
 }
 
 export function validateNativeDocument(input: RecordValue): PlotlyNativeParametricDocument {
   if (input.format !== "lmmp-parametric-plotly" || input.version !== "1.0.0" ||
-      Object.keys(input).length !== 4 || !record(input.parameters) || !Array.isArray(input.bindings)) {
+      Object.keys(input).some(key => !["format", "version", "parameters", "bindings", "dataAxes"].includes(key)) ||
+      !record(input.parameters) || !Array.isArray(input.bindings)) {
     throw new TypeError("Invalid native Plotly document");
   }
+  if (input.dataAxes !== undefined && (!Array.isArray(input.dataAxes) || input.dataAxes.length > 32 ||
+      ![...input.dataAxes].every(id => typeof id === "string" && targetIds.get("axis")!.test(id)) ||
+      new Set(input.dataAxes).size !== input.dataAxes.length)) throw new TypeError("Invalid Plotly data axes");
   const entries = Object.entries(input.parameters);
   if (!entries.length || entries.length > maxParameters || input.bindings.length > maxParameters) {
     throw new RangeError("Too many or too few Plotly parameters or bindings");
@@ -66,6 +83,10 @@ export function validateNativeDocument(input: RecordValue): PlotlyNativeParametr
     if (spec.type === "enum" && (!Array.isArray(spec.options) || spec.options.length > 16 ||
         ![...spec.options].every(option => typeof option === "string" && option.length <= 32))) {
       throw new TypeError(`Invalid Plotly choices: ${key}`);
+    }
+    if (spec.type === "points" && !validBounds(spec.bounds)) throw new TypeError(`Invalid Plotly point bounds: ${key}`);
+    if (spec.type === "string" && spec.format !== undefined && spec.format !== "label-token") {
+      throw new TypeError(`Invalid Plotly text format: ${key}`);
     }
     const definition = spec as PlotlyParameterSpec;
     if (!validValue(definition, spec.value)) throw new TypeError(`Invalid Plotly value: ${key}`);
@@ -91,6 +112,10 @@ export function validateNativeDocument(input: RecordValue): PlotlyNativeParametr
     const target = `${kind}:${id}:${field}`;
     if (!validId || spec.type !== fieldTypes.get(fieldKey) || !validOptions || !validRange || targets.has(target)) {
       throw new TypeError(`Invalid or duplicate Plotly target: ${target}`);
+    }
+    if (binding.expression !== undefined && (fieldKey !== "axis.title" ||
+        [...references(binding.expression)].some(name => name !== binding.parameter))) {
+      throw new TypeError("Plotly title expressions may only reference their bound parameter");
     }
     targets.add(target);
     boundParameters.add(binding.parameter);
@@ -154,7 +179,9 @@ function setDataTicks(axis: RecordValue, id: string, traces: RecordValue[]): voi
       high = Math.max(high, value);
     }
   }
-  if (low <= high) Object.assign(axis, dataAxisTicks(low, high, axis.type === "log", axis.autorange === "reversed"));
+  const descending = axis.autorange === "reversed" ||
+    (Array.isArray(axis.range) && axis.range[0] > axis.range[1]);
+  if (low <= high) Object.assign(axis, dataAxisTicks(low, high, axis.type === "log", descending));
 }
 
 function validateLogAxes(layout: RecordValue, traces: RecordValue[]): void {
@@ -193,7 +220,7 @@ export function applyNativeParameters<TTrace extends object, TLayout extends obj
     if (byId.has(trace.uid)) throw new TypeError(`Duplicate Plotly trace ID: ${trace.uid}`);
     byId.set(trace.uid, trace);
   }
-  for (const { parameter, target } of document.bindings) {
+  for (const { parameter, target, expression } of document.bindings) {
     const spec = document.parameters[parameter]!;
     const value = Object.hasOwn(overrides, parameter) ? overrides[parameter] : spec.value;
     if (!validValue(spec, value)) throw new RangeError(`Invalid Plotly parameter: ${parameter}`);
@@ -215,7 +242,11 @@ export function applyNativeParameters<TTrace extends object, TLayout extends obj
         else style.opacity = value as number;
         gridStyles.set(key, style);
       } else {
-        applyAxis(updatedAxis, target.field, value as string | boolean);
+        const next = expression === undefined ? value : evaluateExpression(expression, { [parameter]: value as string });
+        if (expression !== undefined && (typeof next !== "string" || [...next].length > 200)) {
+          throw new TypeError("Plotly title expressions must return text of up to 200 characters");
+        }
+        applyAxis(updatedAxis, target.field, next as string | boolean);
         if (target.field === "direction" && target.range === "data") dataAxes.set(key, target.id);
       }
       layoutRecord[key] = updatedAxis;
@@ -224,7 +255,14 @@ export function applyNativeParameters<TTrace extends object, TLayout extends obj
     }
   }
   validateLogAxes(layoutRecord, traces);
-  for (const [key, id] of dataAxes) setDataTicks(layoutRecord[key] as RecordValue, id, traces);
+  for (const id of document.dataAxes ?? []) dataAxes.set(`${id[0]}axis${id.slice(1)}`, id);
+  for (const [key, id] of dataAxes) {
+    const axis = layoutRecord[key];
+    if (!record(axis)) throw new TypeError(`Unknown Plotly axis: ${id}`);
+    const updatedAxis = { ...axis };
+    setDataTicks(updatedAxis, id, traces);
+    layoutRecord[key] = updatedAxis;
+  }
   for (const [key, { color, opacity }] of gridStyles) {
     if (color === undefined || opacity === undefined) throw new TypeError("Plotly grid color and opacity require both bindings");
     const axis = layoutRecord[key] as RecordValue;
