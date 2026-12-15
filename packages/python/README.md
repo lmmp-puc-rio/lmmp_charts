@@ -27,7 +27,7 @@ uv pip install --editable './packages/python[image]'
 ```python
 from lmmp_charts import InterfacialChart, Wettability
 
-config = Wettability.from_json_file("../../examples/interface_config.json")
+config = Wettability.from_json_file("../../examples/standalone/interfacial_plotly_playground/example.json")
 chart = InterfacialChart(config)
 payload = chart.generate()  # dict: data/layout/config
 # chart.show()             # opcional, usando renderer Python

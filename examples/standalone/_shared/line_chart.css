@@ -1,0 +1,35 @@
+:root {
+      font-family: "Segoe UI", system-ui, sans-serif; color: #17263b; background: #eef2f6;
+      --muted: #50627a; --line: #dce4ed;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; }
+    header { background: #142840; color: white; padding: 24px max(20px, calc((100% - 1320px) / 2)); }
+    header p { margin: 0 0 7px; color: #c6d8ed; font-size: .85rem; }
+    h1 { margin: 0; font-size: 2rem; letter-spacing: -.03em; }
+    main { max-width: 1360px; margin: auto; padding: 20px; }
+    .workspace { display: grid; grid-template-columns: minmax(0, 1fr) minmax(280px, 350px); gap: 16px; }
+    .card { background: white; border: 1px solid var(--line); border-radius: 12px; min-width: 0; }
+    #plot { min-height: 495px; width: 100%; }
+    .figure { align-self: start; padding: 5px; position: sticky; top: 16px; }
+    form { padding: 15px; }
+    fieldset { margin: 0 0 15px; padding: 11px; border: 1px solid var(--line); border-radius: 7px; min-width: 0; }
+    legend { padding: 0 4px; font-size: .9rem; font-weight: 700; }
+    label { display: grid; gap: 4px; margin-bottom: 9px; color: var(--muted); font-size: .8rem; }
+    label:last-child { margin-bottom: 0; }
+    label.checkbox-field { display: flex; align-items: center; }
+    input, select, textarea {
+      min-width: 0; width: 100%; background: #fff; border: 1px solid #a9bacd;
+      border-radius: 5px; padding: 6px 8px; color: #17263b; font: inherit;
+    }
+    input[type=color] { padding: 2px; min-height: 30px; }
+    input[type=checkbox] { width: auto; }
+    textarea { font-family: ui-monospace, monospace; resize: vertical; }
+    :focus-visible { outline: 2px solid #3973c6; outline-offset: 2px; }
+    .status { margin: 0 0 12px; font-size: .88rem; color: var(--muted); }
+    .status[data-error=true] { color: #942b26; }
+    @media (max-width: 780px) {
+      .workspace { grid-template-columns: minmax(0, 1fr); }
+      .figure { position: static; }
+      #plot { min-height: 400px; }
+    }

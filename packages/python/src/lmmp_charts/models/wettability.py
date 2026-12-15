@@ -23,7 +23,7 @@ class Wettability(ConfigModel):
     All contact angles are absolute values in degrees, measured from the
     lower solid surface *through the wetting phase*. The reusable model
     accepts angles up to 180 degrees; individual charts may impose tighter
-    restrictions (the PoreSIM v5 interfacial diagram requires advancing < 90).
+    restrictions (the v5 interfacial diagram requires advancing < 90).
 
     `from_dict()` reads the nested configuration agreed for the diagram::
 

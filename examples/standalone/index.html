@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Playgrounds | LMMP Charts</title>
+  <link rel="stylesheet" href="/shared/line_chart.css">
+  <style>
+    main { max-width: 960px; }
+    .charts { display: grid; gap: 12px; }
+    a.chart { display: block; padding: 22px; color: #17263b; text-decoration: none; }
+    a.chart:hover { border-color: #2056a4; }
+    h2 { font-size: 1.15rem; margin: 0 0 7px; color: #2056a4; }
+    .chart p { margin: 0; color: #50627a; line-height: 1.5; }
+  </style>
+</head>
+<body>
+  <header><p>LMMP Charts</p><h1>Playgrounds</h1></header>
+  <main>
+    <div class="charts">
+      <a class="card chart" href="/line"><h2>LineChart</h2><p>Edite séries de pontos, estilos de linha, legenda, escalas e grades dos eixos.</p></a>
+      <a class="card chart" href="/pc"><h2>PcChart</h2><p>Pressão capilar em função da saturação. Ajuste pontos, nome da legenda, cor e padrão do traço.</p></a>
+      <a class="card chart" href="/krel"><h2>KRelChart</h2><p>Curvas de permeabilidade relativa. Ajuste as séries e a fase no eixo de saturação.</p></a>
+      <a class="card chart" href="/interfacial/plotly"><h2>InterfacialChart · Plotly</h2><p>Compare a atualização local de ângulos, cores e rótulos com a figura gerada pelo Python.</p></a>
+      <a class="card chart" href="/interfacial/svg"><h2>InterfacialChart · SVG</h2><p>Teste a atualização de ângulos, cores e rótulos com o renderer SVG.</p></a>
+    </div>
+  </main>
+</body>
+</html>

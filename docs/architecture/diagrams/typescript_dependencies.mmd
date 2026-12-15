@@ -1,0 +1,95 @@
+---
+title: Dependências do pacote TypeScript @lmmp/charts
+config:
+  theme: neutral
+  class:
+    hideEmptyMembersBox: true
+---
+classDiagram
+    direction TB
+
+    namespace SVG {
+        class ExpressionEvaluator["parametric/expressions/evaluator.ts"] {
+            <<module>>
+            +evaluateExpression(expression, variables) Scalar
+            +references(expression) Set~string~
+            +validParameterName(name) boolean
+            +ExpressionError
+            +Expression, Scalar
+        }
+        class SvgTypes["types/parametricSvg.ts"] {
+            <<types>>
+            +ParametricSvgDocument
+            +ParameterSpec, ParameterValues
+            +SvgBinding, ParameterConstraint
+            +AttributePatch
+        }
+        class SvgDocument["parametric/svg/document.ts"] {
+            <<module>>
+            +validateParametricDocument(input) ParametricSvgDocument
+            +evaluateBindings(document, overrides) AttributePatch[]
+        }
+        class SvgRenderer {
+            -document: ParametricSvgDocument
+            +mount(container, input)
+            +update(overrides)
+            +destroy()
+            -validatePatches(patches, targets)
+            -applyPatches(patches, targets)
+        }
+        class BrowserDom["DOM do navegador"] {
+            <<externo>>
+            +DOMParser
+            +Element
+        }
+    }
+
+    ExpressionEvaluator ..> SvgTypes : Expression e Scalar
+    ExpressionEvaluator --> SvgDocument : valida e avalia expressões
+    SvgTypes ..> SvgDocument : tipos do contrato
+    SvgDocument --> SvgRenderer : validação e patches
+    SvgTypes ..> SvgRenderer : tipos do contrato
+    BrowserDom --> SvgRenderer : DOMParser e acesso ao DOM
+
+    namespace Plotly {
+        class PlotlyTypes["types/plotly.ts"] {
+            <<types>>
+            +PlotlyFigurePayload
+            +PlotlyJsApi
+        }
+        class PlotlyJs["Plotly.js"] {
+            <<externo>>
+            +newPlot()
+            +react()
+            +purge()
+        }
+        class PlotlyRenderer {
+            -plotly: PlotlyJsApi
+            +constructor(plotly)
+            +mount(container, input)
+            +update(input)
+            +destroy()
+        }
+    }
+
+    PlotlyTypes ..> PlotlyRenderer : tipos Plotly
+    PlotlyJs --> PlotlyRenderer : instância injetada
+
+    class PublicApi["index.ts"] {
+        <<reexportações públicas>>
+        +tipos de evaluator.ts
+        +tipos selecionados de parametricSvg.ts
+        +tipos de plotly.ts
+    }
+
+    ExpressionEvaluator --> PublicApi
+    SvgDocument --> PublicApi
+    SvgRenderer --> PublicApi
+    PlotlyRenderer --> PublicApi
+
+    class Legenda {
+        <<legenda>>
+        linha sólida indica dependência em execução
+        linha pontilhada indica dependência só de tipos
+        seta aponta para o dependente
+    }
