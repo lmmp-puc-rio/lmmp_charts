@@ -4,7 +4,7 @@ const form = document.querySelector("#parameters");
 const status = document.querySelector("#status");
 const pages = {
   line: { title: "Playground de séries em linha", ready: "Edite as séries e os eixos para atualizar a figura." },
-  pc: { title: "Pressão capilar", ready: "Edite os pontos, o nome, a cor ou o traço da série de pressão capilar." },
+  pc: { title: "Pressão capilar", ready: "Edite a série de pressão capilar ou a fase do eixo de saturação." },
   krel: { title: "Permeabilidade relativa", ready: "Edite as séries ou a fase do eixo de saturação." },
 };
 const page = document.body.dataset.chart;
