@@ -14,7 +14,7 @@ _PRESSURE_UNIT = re.compile(r"[A-Za-z0-9µμ²³][A-Za-z0-9µμ²³/ .·-]{0,23}
 
 
 class PcChart:
-    """Draw one pressure series, keeping saturation and pressure labels fixed."""
+    """Draw one pressure series with preset labels and an editable saturation phase."""
 
     def __init__(self, points: tuple[tuple[float, float], ...], *, phase: str,
                  pressure_unit: str, name: str = r"$P_c$", color: str = "#2056A4", dash: str = "solid") -> None:
@@ -25,6 +25,7 @@ class PcChart:
             x_axis=saturation_axis(phase),
             y_axis=AxisSpec(title=rf"$P_c\,[\text{{{pressure_unit}}}]$", grid_color=SATURATION_GRID_COLOR),
         ))
+        self._phase = phase
 
     def to_figure(self) -> go.Figure:
         return self._line.to_figure()
@@ -33,6 +34,6 @@ class PcChart:
         return self._line.generate()
 
     def generate_parametric(self) -> dict[str, Any]:
-        payload = series_parameters(self._line.generate_parametric())
+        payload = series_parameters(self._line.generate_parametric(), phase=self._phase)
         payload["parametric"]["dataAxes"] = ["y"]
         return payload
