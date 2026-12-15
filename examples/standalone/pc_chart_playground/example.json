@@ -1,0 +1,8 @@
+{
+  "phase": "água",
+  "pressure_unit": "kPa",
+  "name": "$P_c$",
+  "color": "#2056A4",
+  "dash": "solid",
+  "points": [[12, 145], [24, 98], [38, 62], [55, 36], [72, 16], [90, 4]]
+}
