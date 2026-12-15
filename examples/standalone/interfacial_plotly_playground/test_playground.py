@@ -38,7 +38,11 @@ class PlotlyPlaygroundTests(unittest.TestCase):
 
     def test_serves_page_example_bundle_and_compiled_renderer(self) -> None:
         expected_content = {
-            "/": b"Playground interfacial Plotly",
+            "/": b"Playgrounds",
+            "/interfacial/plotly": b"Playground interfacial Plotly",
+            "/interfacial/svg": b"Interfacial SVG Playground",
+            "/shared/line_chart.js": b"updateParameters",
+            "/shared/line_chart.css": b".workspace",
             "/app.js": b"updateParameters",
             "/api/example": b"Bentheimer",
             "/vendor/plotly.js": b"plotly.js v",
@@ -60,6 +64,28 @@ class PlotlyPlaygroundTests(unittest.TestCase):
         self.assertEqual(parametric, static)
         self.assertEqual(contract["format"], "lmmp-parametric-plotly")
         self.assertEqual(contract["document"]["parameters"]["theta"]["value"], 45)
+
+    def test_line_chart_pages_load_their_own_parametric_figures(self) -> None:
+        for graph, series_count in (("line", 2), ("pc", 1), ("krel", 2)):
+            with self.subTest(graph=graph):
+                with urlopen(f"{self.url}/{graph}", timeout=4) as page:
+                    markup = page.read()
+                    self.assertIn(b"/shared/line_chart.js", markup)
+                    self.assertIn(f'data-chart="{graph}"'.encode(), markup)
+                    self.assertIn(b"/shared/line_chart.css", markup)
+                with urlopen(f"{self.url}/api/{graph}/parametric", timeout=4) as response:
+                    payload = json.load(response)
+                self.assertEqual(len(payload["data"]), series_count)
+                self.assertIn("parameters", payload["parametric"])
+                self.assertEqual("phase" in payload["parametric"]["parameters"], graph == "krel")
+
+    def test_index_links_to_each_chart_and_svg_endpoint_is_available(self) -> None:
+        with urlopen(self.url + "/", timeout=4) as response:
+            index = response.read()
+        for path in ("/line", "/pc", "/krel", "/interfacial/plotly", "/interfacial/svg"):
+            self.assertIn(f'href="{path}"'.encode(), index)
+        payload = self.post("/api/svg", json.loads(CONFIG_PATH.read_text(encoding="utf-8")))
+        self.assertEqual(payload["format"], "lmmp-parametric-svg")
 
     def test_static_route_uses_updated_values(self) -> None:
         config = json.loads(CONFIG_PATH.read_text(encoding="utf-8"))
