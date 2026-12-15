@@ -6,8 +6,8 @@ import {evaluateExpression, references, validateParametricDocument, evaluateBind
 const root = new URL('../../../tests/integration/fixtures/', import.meta.url);
 const load = name => JSON.parse(readFileSync(new URL(name, root), 'utf8'));
 const fixture = load('expressions.json').numbers;
-const docJson = load('parametric_contract.json');
-const patchRef = load('expected_patches.json');
+const docJson = load('interfacial_svg_contract_sample.json');
+const patchRef = load('interfacial_svg_contract_sample_patches.json');
 const c = value => ({const:value});
 const op = (name,...args) => ({op:name,args});
 const v = name => ({var:name});
@@ -75,7 +75,7 @@ test('contract: unknown variable',()=>{
 
 test('contract: cross-language dynamic angle grid',()=>{
   const doc=validateParametricDocument(docJson);
-  for(const entry of load('cross_language_grid.json')) {
+  for(const entry of load('interfacial_svg_contract_sample_angle_grid.json')) {
     const result=evaluateBindings(doc,entry.overrides);
     for(let i=0;i<result.length;i++){
       assert.equal(result[i].target,entry.patches[i].target);

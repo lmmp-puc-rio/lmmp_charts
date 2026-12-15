@@ -16,8 +16,8 @@ FIXTURES = Path(__file__).resolve().parents[1] / "integration" / "fixtures"
 class DocumentTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.raw = json.loads((FIXTURES / "parametric_contract.json").read_text(encoding="utf8"))
-        cls.expected = json.loads((FIXTURES / "expected_patches.json").read_text(encoding="utf8"))
+        cls.raw = json.loads((FIXTURES / "interfacial_svg_contract_sample.json").read_text(encoding="utf8"))
+        cls.expected = json.loads((FIXTURES / "interfacial_svg_contract_sample_patches.json").read_text(encoding="utf8"))
 
     def test_roundtrip_document(self):
         model = ParametricSvgDocument.from_dict(self.raw)

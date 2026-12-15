@@ -9,7 +9,7 @@ from pathlib import Path
 from lmmp_charts.parametric.svg import ParametricSvgDocument
 
 root = Path(__file__).resolve().parents[1]
-fixture = root / "tests/integration/fixtures/parametric_contract.json"
+fixture = root / "tests/integration/fixtures/interfacial_svg_contract_sample.json"
 model = ParametricSvgDocument.from_dict(json.loads(fixture.read_text(encoding="utf-8")))
 print("Initial patches:")
 print(json.dumps(model.evaluate_bindings(), ensure_ascii=False, indent=2))
