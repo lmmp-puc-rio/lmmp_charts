@@ -18,13 +18,19 @@ class PcChartTests(unittest.TestCase):
         self.assertEqual(layout["xaxis"]["gridcolor"], "rgba(232,232,232,1)")
         self.assertEqual(chart.to_figure().data[0].uid, "pc")
 
-    def test_payload_exposes_points_name_color_and_dash(self):
+    def test_payload_exposes_series_and_saturation_phase(self):
         chart = PcChart(((12, 50), (80, 10)), phase="w", pressure_unit="bar")
         payload = chart.generate_parametric()
         document = payload.pop("parametric")
 
         self.assertEqual(payload, chart.generate())
-        self.assertEqual(set(document["parameters"]), {"series.pc.points", "series.pc.name", "series.pc.color", "series.pc.dash"})
+        self.assertEqual(set(document["parameters"]), {"phase", "series.pc.points", "series.pc.name", "series.pc.color", "series.pc.dash"})
+        self.assertEqual(document["parameters"]["phase"], {"type": "string", "value": "w", "format": "label-token"})
+        phase = next(binding for binding in document["bindings"] if binding["parameter"] == "phase")
+        self.assertEqual(phase["target"], {"kind": "axis", "id": "x", "field": "title"})
+        self.assertEqual(phase["expression"], {"op": "concat", "args": [
+            {"const": r"$\phi_{\text{"}, {"var": "phase"}, {"const": r"}}\,[\%]$"},
+        ]})
         self.assertEqual(document["parameters"]["series.pc.name"]["value"], r"$P_c$")
         self.assertEqual(document["parameters"]["series.pc.points"]["bounds"], {"x": [0, 100]})
         self.assertEqual(document["dataAxes"], ["y"])
