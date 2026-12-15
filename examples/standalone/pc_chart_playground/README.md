@@ -2,8 +2,11 @@
 
 O [backend.py](backend.py) lê [example.json](example.json) para criar o exemplo
 de pressão capilar usado no playground e na exportação. A [página](index.html)
-exibe os parâmetros de pontos, nome na legenda, cor e padrão do traço da série. Os títulos dos
-eixos usam a fase e a unidade configuradas no Python.
+exibe os parâmetros de pontos, nome na legenda, cor e padrão do traço da série,
+além da fase no eixo X. A fase inicial e a unidade de pressão vêm do Python.
+Editar o campo **Fase no eixo de saturação** atualiza diretamente o título
+LaTeX do eixo X, sem botão nem nova requisição. A unidade de pressão permanece
+definida no Python.
 
 O [guia dos presets de saturação](../../../docs/guidelines/saturation_charts.md)
 explica os argumentos diretos do construtor e os métodos de saída comuns ao

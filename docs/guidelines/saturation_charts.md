@@ -48,11 +48,13 @@ payload = chart.generate_parametric()
 O eixo X exibe `φ` com a fase em subscrito e a unidade `%`. O eixo Y exibe
 `P` com subscrito `c` e a unidade de pressão fornecida. Os dois títulos são
 gerados em LaTeX. O limite da pressão é calculado a partir dos pontos.
-`phase` e `pressure_unit` são definidos no Python. O payload deste preset
-expõe apenas os quatro parâmetros da série listados abaixo para edição local.
+A fase inicial e `pressure_unit` são definidos no Python. A fase do eixo X
+também pode ser alterada localmente, junto com os quatro parâmetros da série.
+A unidade de pressão continua configurada no Python.
 
 | Parâmetro editável | Efeito |
 |---|---|
+| `phase` | Fase exibida no título LaTeX do eixo de saturação |
 | `series.pc.points` | Pares `[saturação em %, pressão capilar]` |
 | `series.pc.name` | Nome da série na legenda, com suporte a LaTeX |
 | `series.pc.color` | Cor da linha em `#RRGGBB` |
@@ -127,6 +129,7 @@ alterar. Aguarde cada chamada antes de aplicar a próxima edição.
 
 ```ts
 await pcRenderer.updateParameters({
+  phase: "óleo",
   "series.pc.points": [[12, 145], [38, 59], [90, 4]],
   "series.pc.dash": "dot",
 });

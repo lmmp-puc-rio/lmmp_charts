@@ -1,6 +1,6 @@
 # Validação de PcChart, KRelChart e playgrounds
 
-Branch `poreSimLineCharts`, baseada em `feature/lineChart` (`9ba4e61`).
+Branch `SaturationLineCharts`, baseada em `feature/lineChart` (`9ba4e61`).
 
 ## Resultados
 
@@ -13,6 +13,8 @@ Branch `poreSimLineCharts`, baseada em `feature/lineChart` (`9ba4e61`).
 | Exemplos Python de Pc e KRel | JSON paramétrico, PNG e SVG estático gerados com Kaleido, Edge e MathJax local |
 | Imagens PNG de Pc e KRel | Inspeção visual de curvas, traços, limites, legenda e títulos LaTeX |
 | Links locais dos guidelines | Destinos existentes e referências ao nome antigo removidas |
+| Correção da fase em PcChart | 6 testes Python de Pc/KRel, 6 testes do servidor e os 43 testes TypeScript passaram após expor `phase` |
+| Campo de fase do Pc no navegador | Edição do título LaTeX sem requisição adicional, rejeição de rótulo inválido e recuperação após correção, mantendo a saturação em `0..100%` |
 
 ## Suíte Python e comparação com a base
 
