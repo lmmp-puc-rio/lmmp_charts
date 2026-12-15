@@ -77,7 +77,9 @@ class PlotlyPlaygroundTests(unittest.TestCase):
                     payload = json.load(response)
                 self.assertEqual(len(payload["data"]), series_count)
                 self.assertIn("parameters", payload["parametric"])
-                self.assertEqual("phase" in payload["parametric"]["parameters"], graph == "krel")
+                self.assertEqual("phase" in payload["parametric"]["parameters"], graph in {"pc", "krel"})
+                if graph in {"pc", "krel"}:
+                    self.assertEqual(payload["parametric"]["parameters"]["phase"]["value"], "água")
 
     def test_index_links_to_each_chart_and_svg_endpoint_is_available(self) -> None:
         with urlopen(self.url + "/", timeout=4) as response:
