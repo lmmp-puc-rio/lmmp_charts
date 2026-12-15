@@ -23,7 +23,7 @@ if str(PYTHON_SOURCE) not in sys.path:
 from lmmp_charts.models import Wettability  # noqa: E402
 from lmmp_charts.rendering.svg import InterfacialBuilder  # noqa: E402
 
-CONFIG_PATH = REPOSITORY_ROOT / "examples" / "interface_config.json"
+CONFIG_PATH = EXAMPLE_ROOT / "example.json"
 TYPESCRIPT_DIST = REPOSITORY_ROOT / "packages" / "typescript" / "dist"
 MAX_BODY_BYTES = 64 * 1024
 
@@ -62,7 +62,7 @@ class PlaygroundHandler(BaseHTTPRequestHandler):
             "/": (EXAMPLE_ROOT / "index.html", "text/html; charset=utf-8"),
             "/index.html": (EXAMPLE_ROOT / "index.html", "text/html; charset=utf-8"),
         }
-        if path == "/api/example":
+        if path in {"/api/example", "/api/svg/example"}:
             self._respond(200, CONFIG_PATH.read_bytes(), "application/json; charset=utf-8")
             return
         if path.startswith("/typescript/"):

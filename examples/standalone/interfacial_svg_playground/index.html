@@ -264,7 +264,7 @@
     }
 
     try {
-      const response = await fetch("/api/example");
+      const response = await fetch("/api/svg/example");
       if (!response.ok) throw new Error(`Falha HTTP ${response.status} ao carregar o exemplo.`);
       exampleConfig = await response.json();
       await applyConfig(exampleConfig);

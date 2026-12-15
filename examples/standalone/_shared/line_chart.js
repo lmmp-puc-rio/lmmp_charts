@@ -2,6 +2,16 @@ import { PlotlyRenderer } from "/typescript/index.js";
 
 const form = document.querySelector("#parameters");
 const status = document.querySelector("#status");
+const pages = {
+  line: { title: "Playground de séries em linha", ready: "Edite as séries e os eixos para atualizar a figura." },
+  pc: { title: "Pressão capilar", ready: "Edite os pontos, o nome, a cor ou o traço da série de pressão capilar." },
+  krel: { title: "Permeabilidade relativa", ready: "Edite as séries ou a fase do eixo de saturação." },
+};
+const page = document.body.dataset.chart;
+const chartType = Object.hasOwn(pages, page) ? page : "line";
+document.querySelector("h1").textContent = pages[chartType].title;
+document.title = `${pages[chartType].title} | LMMP Charts`;
+document.querySelector("#latex-hint").hidden = chartType !== "line";
 const labels = {
   name: "Nome na legenda", color: "Cor", dash: "Estilo do traço",
   points: "Pontos (um par X, Y por linha)", title: "Título", scale: "Escala", direction: "Direção",
@@ -46,7 +56,7 @@ function createInput(key, spec, field) {
   }
   const label = document.createElement("label");
   if (spec.type === "boolean") label.className = "checkbox-field";
-  label.append(labels[field], control);
+  label.append(key === "phase" ? "Fase no eixo de saturação" : labels[field], control);
   return label;
 }
 
@@ -70,7 +80,7 @@ function readInput(control, spec) {
 }
 
 async function start() {
-  const response = await fetch("/api/line/parametric");
+  const response = await fetch(`/api/${chartType}/parametric`);
   if (!response.ok) throw new Error(`Falha ao carregar a figura (HTTP ${response.status}).`);
   const figure = await response.json();
   await window.MathJax?.startup?.promise;
@@ -113,7 +123,7 @@ async function start() {
       }
     });
   });
-  setStatus("Edite as séries e os eixos para atualizar a figura.");
+  setStatus(pages[chartType].ready);
 }
 
 start().catch(error => setStatus(error.message, true));
