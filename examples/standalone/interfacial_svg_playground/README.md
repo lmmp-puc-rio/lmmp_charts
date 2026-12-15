@@ -1,5 +1,7 @@
 # Standalone interfacial SVG playground
 
+The initial configuration is stored in [example.json](example.json) in this folder.
+
 This playground connects the Python `Wettability` model and
 `InterfacialBuilder` to the browser `SvgRenderer`. Python creates the
 `lmmp-parametric-svg` document; the TypeScript renderer validates and

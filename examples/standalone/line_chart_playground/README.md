@@ -5,7 +5,7 @@ Compile o TypeScript e inicie o servidor local a partir da raiz do repositório.
 ```sh
 npm --prefix packages/typescript install
 npm --prefix packages/typescript run build
-uv run --with ./packages/python python examples/standalone/interfacial_plotly_playground/server.py --port 8768
+uv run --with ./packages/python python examples/standalone/server.py --port 8768
 ```
 
 Abra [http://127.0.0.1:8768/line](http://127.0.0.1:8768/line). O navegador
@@ -67,7 +67,11 @@ MathJax `tex-svg.js` local instalado com `npm install`. Para integrar o renderer
 em outra aplicação, carregue o MathJax antes de desenhar a figura Plotly.
 [Plotly.js e LaTeX](https://plotly.com/javascript/LaTeX/)
 
-## Gerar payloads na API Python
+## Gerar o gráfico na API Python
+
+O [guia do LineChart](../../../docs/guidelines/line_chart.md) explica a
+configuração, os métodos de saída comuns aos gráficos e a ligação dos
+parâmetros aos inputs da interface.
 
 ```python
 from lmmp_charts import AxisSpec, LineChart, LineChartConfig, LineSeries
@@ -84,6 +88,18 @@ payload = chart.generate_parametric()
 `generate_parametric()` acrescenta as definições para edição local. O exemplo
 [example.json](example.json) também pode ser carregado com
 `LineChartConfig.from_json_file()`.
+
+O [backend.py](backend.py) monta a figura usada neste playground e exporta
+JSON paramétrico, PNG e SVG. Execute na raiz do repositório.
+
+```sh
+uv run --with './packages/python[image]' python examples/standalone/line_chart_playground/backend.py
+```
+
+Use `--format png` ou `--format svg` para escolher um formato de imagem.
+O destino padrão é `dist/line-chart/`. O [servidor compartilhado](../server.py)
+também oferece os exemplos de [PcChart](../pc_chart_playground/README.md)
+e [KRelChart](../krel_chart_playground/README.md).
 
 Passe `legend_position="top-left"` ao `LineChartConfig` ou
 `"legend_position": "top-left"` no JSON para fixar o canto superior esquerdo.

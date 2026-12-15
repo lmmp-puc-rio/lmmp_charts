@@ -43,7 +43,7 @@ contract. Parametric Plotly bindings and updates are not implemented.
 
 The example above only demonstrates transport structure. For a complete,
 working contract containing actual trig equations, inspect
-`tests/integration/fixtures/parametric_contract.json`.
+`tests/integration/fixtures/interfacial_svg_contract_sample.json`.
 
 ## Expression grammar
 

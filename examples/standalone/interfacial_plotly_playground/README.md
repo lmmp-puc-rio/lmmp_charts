@@ -1,6 +1,6 @@
 # Playground interfacial Plotly
 
-O playground usa a configuração de [interface_config.json](../../interface_config.json),
+O playground usa a configuração local de [example.json](example.json),
 renderiza duas figuras com `PlotlyRenderer` e permite comparar a atualização
 local com a regeneração pelo Python.
 
@@ -14,7 +14,8 @@ npm --prefix packages/typescript run build
 uv run --with ./packages/python python examples/standalone/interfacial_plotly_playground/server.py
 ```
 
-Abra [http://127.0.0.1:8767](http://127.0.0.1:8767). Se a porta estiver ocupada,
+Abra [http://127.0.0.1:8767/interfacial/plotly](http://127.0.0.1:8767/interfacial/plotly).
+A raiz do servidor contém o índice dos playgrounds. Se a porta estiver ocupada,
 inicie o servidor com `--port 8768`. Em um ambiente que já tenha as dependências
 Python instaladas, execute diretamente `python examples/standalone/interfacial_plotly_playground/server.py`.
 O servidor usa o Plotly.js distribuído com o pacote Python `plotly` e pode rodar
@@ -39,7 +40,7 @@ comparar as duas figuras com a mesma configuração.
 O [HTML](index.html) usa o `name` de cada input para identificar uma chave de
 `payload.parametric.document.parameters`. O [módulo do playground](app.js)
 preenche os campos com os valores iniciais do payload, lê as alterações e chama
-`PlotlyRenderer.updateParameters()` a cada edição válida. O [guia de payloads](../../../docs/guidelines/interfacial_chart_payloads.md#parâmetros-disponíveis-sem-nova-requisição)
+`PlotlyRenderer.updateParameters()` a cada edição válida. O [guia do InterfacialChart](../../../docs/guidelines/interfacial_chart.md#parâmetros-disponíveis-sem-nova-requisição)
 lista as chaves, os tipos e os efeitos de cada parâmetro na figura.
 
 ## Testes do servidor

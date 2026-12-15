@@ -24,7 +24,7 @@ cd packages/python && uv build
 
 ```python
 from lmmp_charts import InterfacialChart, Wettability
-model = Wettability.from_json_file('examples/interface_config.json')
+model = Wettability.from_json_file('examples/standalone/interfacial_plotly_playground/example.json')
 payload = InterfacialChart(model).generate()  # dict Plotly data/layout/config
 interactive_payload = InterfacialChart(model).generate_parametric()
 ```
@@ -33,17 +33,20 @@ interactive_payload = InterfacialChart(model).generate_parametric()
 
 ### Exportar um LineChart em PNG e SVG
 
-O [exemplo Python de exportação](examples/line_chart_to_image.py) gera os dois
+O [exemplo Python de exportação](examples/standalone/line_chart_playground/backend.py) gera os dois
 arquivos em `dist/line-chart/`. Execute na raiz do repositório.
 
 ```bash
-uv run --with './packages/python[image]' python examples/line_chart_to_image.py
+uv run --with './packages/python[image]' python examples/standalone/line_chart_playground/backend.py
 ```
 
 Use `--format png` ou `--format svg` para gerar só um formato e `--output-dir`
 para escolher o destino. O Kaleido renderiza a figura com um navegador Chromium
 instalado. Defina `BROWSER_PATH` se quiser indicar o executável, por exemplo o
 Microsoft Edge. [Exportação estática no Plotly](https://plotly.com/python/static-image-export/)
+
+Os presets [`PcChart` e `KRelChart`](docs/guidelines/saturation_charts.md)
+incluem exemplos Python que geram o payload Plotly paramétrico, PNG e SVG.
 
 ## TypeScript — desenvolvimento
 
@@ -64,12 +67,14 @@ compara a atualização local pelo `PlotlyRenderer` com a figura regenerada pelo
 Python. Depois de compilar o TypeScript, execute na raiz do repositório.
 
 ```bash
-uv run --with ./packages/python python examples/standalone/interfacial_plotly_playground/server.py
+uv run --with ./packages/python python examples/standalone/server.py
 ```
 
-Acesse `http://127.0.0.1:8767` para o gráfico interfacial ou
+Acesse `http://127.0.0.1:8767` para o índice dos playgrounds ou
 [`/line`](examples/standalone/line_chart_playground/README.md) no mesmo servidor
 para editar séries e eixos do `LineChart`.
+Use `/pc` para pressão capilar, `/krel` para permeabilidade relativa,
+`/interfacial/plotly` e `/interfacial/svg` para o diagrama interfacial.
 
 ```bash
 PYTHONPATH=packages/python/src python examples/standalone/interfacial_svg_playground/server.py
@@ -84,7 +89,9 @@ Leia primeiro [`AGENTS.md`](AGENTS.md) e [`docs/development/codex_handoff.md`](d
 - [Arquitetura e pastas](docs/architecture/project_structure.md)
 - [Decisões aprovadas](docs/architecture/decisions.md)
 - [Contrato SVG paramétrico v1.0.0](docs/specifications/parametric_svg.md)
-- [Payloads interfaciais e parâmetros para a GUI](docs/guidelines/interfacial_chart_payloads.md)
+- [InterfacialChart e parâmetros para a GUI](docs/guidelines/interfacial_chart.md)
+- [LineChart, séries e eixos editáveis](docs/guidelines/line_chart.md)
+- [PcChart e KRelChart, presets de saturação](docs/guidelines/saturation_charts.md)
 - [Próximas etapas](docs/development/roadmap.md)
 - [Comandos de testes](docs/development/testing.md)
 - [Publicar no GitHub e abrir no Codex](docs/development/github_setup.md)

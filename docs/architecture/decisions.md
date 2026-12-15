@@ -61,3 +61,18 @@
 5. O formato do payload e a versão de desenvolvimento dos pacotes seguem independentes. Os pacotes Python e npm permanecem em `0.4.0`.
 
 **Status:** `LineChart` e seu playground implementados na branch de desenvolvimento. Presets de domínio e composição entre charts seguem como incrementos futuros.
+
+## 2026-12-14 — Presets de pressão capilar e permeabilidade relativa
+
+1. `PcChart` e `KRelChart` compõem `LineChart` para reaproveitar a figura, os estilos e a legenda automática. Ambos fixam a grade e os limites da saturação em `0..100%`.
+2. `PcChart` recebe fase e unidade de pressão no construtor e expõe pontos, nome, cor e traço da série única. O eixo Y acompanha os pontos de pressão após edições locais.
+3. `KRelChart` usa o domínio fechado `0..1` para permeabilidade relativa. Seu payload permite alterar a fase do eixo de saturação e os pontos, nomes, cores e traços de cada série.
+4. Os exemplos entregam JSON paramétrico Plotly e imagens PNG e SVG estáticas. Os playgrounds compartilham os controles gerados a partir do contrato nativo.
+
+## 2026-12-15 — Métodos de saída comuns e construtores por gráfico
+
+1. `InterfacialChart`, `LineChart`, `PcChart` e `KRelChart` compartilham `generate()`, `generate_parametric()` e `to_figure()`, para produzir respectivamente a figura Plotly serializável, a figura com contrato paramétrico e o objeto Plotly Python.
+2. Os construtores atendem à configuração de cada gráfico. `InterfacialChart` recebe o modelo físico `Wettability` e `LineChart` recebe `LineChartConfig`, com séries e eixos configuráveis.
+3. `PcChart` e `KRelChart` mantêm argumentos diretos e compõem internamente um `LineChartConfig`. Os presets fixam parte da configuração e não exigem modelos públicos próprios.
+4. Os guidelines são nomeados pelo gráfico: `interfacial_chart.md`, `line_chart.md` e `saturation_charts.md`. Eles documentam entradas, saídas e parâmetros locais de cada caso.
+5. Gráficos `axisChart`, como `LineChart`, `PcChart` e `KRelChart`, usam `parametric.parameters` e `parametric.bindings` diretamente. Gráficos `drawingChart` usam `parametric.document` para descrever parâmetros, expressões, restrições e alvos específicos do desenho. O `InterfacialChart` reaproveita ali seu contrato SVG. Essas categorias descrevem as famílias de gráficos e não acrescentam um campo obrigatório ao payload nem alteram sua versão.

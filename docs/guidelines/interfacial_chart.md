@@ -1,14 +1,32 @@
-# Payloads do gráfico interfacial entre Python e TypeScript
+# InterfacialChart
+
+O construtor recebe um `Wettability`, modelo físico que reúne rocha, fluidos
+e ângulos e valida suas relações antes da geração do desenho. Esse modelo
+pode ser carregado de um dicionário ou arquivo JSON e consultado por
+`chart.model`.
+
+Os métodos de saída comuns a este gráfico, ao [LineChart](line_chart.md) e
+aos [presets de saturação](saturation_charts.md) são `generate()`,
+`generate_parametric()` e `to_figure()`. O uso de um modelo no construtor
+atende à configuração deste gráfico. Os presets podem receber seus dados
+diretamente e manter os mesmos métodos de saída.
 
 `InterfacialChart` pode entregar uma figura Plotly estática ou um payload
 paramétrico. O payload paramétrico contém a figura inicial e as mesmas
 expressões, parâmetros e restrições usados pelo contrato SVG. Assim, o
 navegador atualiza localmente os parâmetros suportados sem uma nova requisição.
 
+Este gráfico pertence à família `drawingChart`. Seu `parametric.document`
+descreve os parâmetros, as expressões geométricas, as restrições e os alvos do
+desenho. A família `axisChart`, que inclui `LineChart`, `PcChart` e `KRelChart`,
+usa parâmetros e bindings nativos em `parametric`, diretamente. O renderer
+reconhece essas estruturas sem um campo obrigatório de categoria.
+
 | Gerador Python | Payload | Acesso aos parâmetros locais |
 |---|---|---|
 | `InterfacialChart.generate()` | Figura Plotly com `data`, `layout` e `config` | Nenhum. Envie uma nova configuração ao Python para gerar outra figura. |
 | `InterfacialChart.generate_parametric()` | Figura Plotly com documento paramétrico | `payload.parametric.document.parameters` |
+| `InterfacialChart.to_figure()` | Objeto `plotly.graph_objects.Figure` para inspeção e exportação | Nenhum contrato paramétrico anexado. |
 | `rendering.svg.InterfacialBuilder.build(model).to_dict()` | Documento SVG paramétrico | `payload.parameters`, com as mesmas oito chaves do gráfico interfacial |
 
 ## Plotly — o navegador atualiza parâmetros permitidos

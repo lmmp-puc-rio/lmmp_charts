@@ -35,8 +35,10 @@ renderer.destroy();
 
 ## Plotly paramétrico
 
-O [guia de payloads interfaciais](../../docs/guidelines/interfacial_chart_payloads.md)
-lista os nomes e os tipos dos parâmetros para conectar aos inputs da aplicação.
+Os guias de [InterfacialChart](../../docs/guidelines/interfacial_chart.md),
+[LineChart](../../docs/guidelines/line_chart.md) e
+[PcChart e KRelChart](../../docs/guidelines/saturation_charts.md)
+listam os nomes e os tipos dos parâmetros para conectar aos inputs da aplicação.
 
 ```ts
 import { PlotlyRenderer } from "@lmmp/charts";

@@ -2,7 +2,7 @@
 
 ## Objetivo
 
-Desenvolver a biblioteca reutilizável `lmmp_charts` (Python e TypeScript), adotada inicialmente no PoreSIM (Django REST Framework, React + TypeScript, Tauri). A API Python define modelos, validação, geometria e os documentos gráficos; o frontend apresenta/atualiza os gráficos localmente.
+Desenvolver a biblioteca reutilizável `lmmp_charts` (Python e TypeScript). A API Python define modelos, validação, geometria e os documentos gráficos; o frontend apresenta e atualiza os gráficos localmente em aplicações que consomem seus contratos.
 
 ## Resumo das decisões de arquitetura aprovadas
 
@@ -21,7 +21,9 @@ Desenvolver a biblioteca reutilizável `lmmp_charts` (Python e TypeScript), adot
 
 Implementado: modelos, geometria, gráfico Plotly de referência, façade `InterfacialChart`, avaliadores em `parametric/expressions`, documento SVG paramétrico em `parametric/svg` e cálculo de patches, builders Python Plotly/SVG, `SvgRenderer` e `PlotlyRenderer` TypeScript. `InterfacialChart.generate_parametric()` fornece os bindings para atualização local Plotly.
 
-`LineChart` e o playground em `/line` usam os bindings nativos de `parametric/plotly` para editar séries e eixos. Presets `PcChart` e `KRelChart`, composição de figuras e wrappers React definitivos seguem como incrementos futuros. Para exibir o SVG transportado, use `SvgRenderer`.
+`LineChart` e os presets `PcChart` e `KRelChart` usam os bindings nativos de `parametric/plotly`. Os playgrounds `/line`, `/pc` e `/krel` compartilham o formulário gerado a partir dos parâmetros. Composição de figuras e wrappers React definitivos seguem como incrementos futuros. Para exibir o SVG transportado, use `SvgRenderer`.
+
+Os quatro gráficos compartilham `generate()`, `generate_parametric()` e `to_figure()`. Os construtores permanecem específicos: `Wettability` para `InterfacialChart`, `LineChartConfig` para `LineChart` e argumentos diretos para os presets `PcChart` e `KRelChart`. Consulte os guias em `docs/guidelines/` para os exemplos e parâmetros disponíveis.
 
 Versões: pacote Python e npm `0.4.0` (desenvolvimento, sem release); contrato SVG `1.0.0`.
 
