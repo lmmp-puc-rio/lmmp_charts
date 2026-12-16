@@ -6,8 +6,8 @@ Biblioteca de gráficos científicos LMMP, com API de geração em Python e inte
 
 ## Pacotes
 
-- [`packages/python`](packages/python): `models`, `geometry`, `charts`, `expressions` e `rendering/plotly`; `rendering/svg` está planejado. A classe pública é `InterfacialChart`.
-- [`packages/typescript`](packages/typescript): `PlotlyRenderer` sem dependência de React e avaliador genérico do contrato SVG paramétrico. O controlador DOM SVG e o wrapper React ainda estão pendentes. Nome npm: `@lmmp/charts`.
+- [`packages/python`](packages/python): `models`, `geometry`, `charts`, `parametric/expressions`, `parametric/svg`, `rendering/plotly` e o builder SVG paramétrico em `rendering/svg`. A classe pública é `InterfacialChart`.
+- [`packages/typescript`](packages/typescript): `PlotlyRenderer` consome payloads Plotly e atualiza localmente os parâmetros declarados pelo backend; também inclui o contrato SVG paramétrico e o `SvgRenderer` seguro. Nome npm: `@lmmp/charts`.
 - [`docs`](docs): arquitetura, decisões, contrato SVG, relatório e instruções de continuidade para Codex/VS Code.
 
 ## Python — desenvolvimento
@@ -26,6 +26,7 @@ cd packages/python && uv build
 from lmmp_charts import InterfacialChart, Wettability
 model = Wettability.from_json_file('examples/interface_config.json')
 payload = InterfacialChart(model).generate()  # dict Plotly data/layout/config
+interactive_payload = InterfacialChart(model).generate_parametric()
 ```
 
 `kaleido` é dependência opcional para exportações estáticas (`.[image]`); Chrome/Chromium pode ser necessário.
@@ -39,17 +40,26 @@ npm test
 ```
 
 ```typescript
-import { PlotlyRenderer, validateParametricDocument, evaluateBindings } from '@lmmp/charts';
-// Injete a instância Plotly.js no construtor; sem CDN obrigatória.
+import { PlotlyRenderer, SvgRenderer, validateParametricDocument, evaluateBindings } from '@lmmp/charts';
 ```
 
 ## Playground local
 
+O [playground Plotly](examples/standalone/interfacial_plotly_playground)
+compara a atualização local pelo `PlotlyRenderer` com a figura regenerada pelo
+Python. Depois de compilar o TypeScript, execute na raiz do repositório.
+
 ```bash
-PYTHONPATH=packages/python/src python examples/standalone/interfacial_playground/server.py
+uv run --with ./packages/python python examples/standalone/interfacial_plotly_playground/server.py
 ```
 
-Acesse `http://127.0.0.1:8765`. O JavaScript Plotly usado no exemplo é fornecido localmente.
+Acesse `http://127.0.0.1:8767`.
+
+```bash
+PYTHONPATH=packages/python/src python examples/standalone/interfacial_svg_playground/server.py
+```
+
+Acesse `http://127.0.0.1:8766`. O playground conecta o builder SVG Python ao `SvgRenderer` compilado localmente.
 
 ## Documentação e continuidade no Codex
 
@@ -58,10 +68,11 @@ Leia primeiro [`AGENTS.md`](AGENTS.md) e [`docs/development/codex_handoff.md`](d
 - [Arquitetura e pastas](docs/architecture/project_structure.md)
 - [Decisões aprovadas](docs/architecture/decisions.md)
 - [Contrato SVG paramétrico v1.0.0](docs/specifications/parametric_svg.md)
+- [Payloads interfaciais e parâmetros para a GUI](docs/guidelines/interfacial_chart_payloads.md)
 - [Próximas etapas](docs/development/roadmap.md)
 - [Comandos de testes](docs/development/testing.md)
 - [Publicar no GitHub e abrir no Codex](docs/development/github_setup.md)
 - [Validação da reorganização](docs/development/validation_2026-11-05.md)
 - [Relatório anterior de integração](docs/development/integration_report_previous.md)
 
-**Limites atuais:** o SVG interfacial parametrizado completo, um renderizador de SVG seguro no browser e os componentes React ainda não foram implementados. O contrato SVG atual só valida parâmetros/expressões e calcula patches; o SVG embutido não está sanitizado para inserção direta no DOM. Não alterar a geometria ou aparência da referência visual v5 sem aprovação explícita.
+**Limites atuais:** o builder Python gera o SVG interfacial completo e os bindings paramétricos compartilhados com a atualização local do Plotly. O markup transportado só deve ser inserido no DOM por meio do `SvgRenderer`. O `PlotlyRenderer` aceita alterações locais aos parâmetros expostos pelo payload paramétrico; mudanças em outros dados ou configurações continuam exigindo novo payload do backend. Testes automatizados em navegador e componentes React ainda não foram implementados.
