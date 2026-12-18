@@ -27,13 +27,19 @@ export type PlotlyParameterSpec =
   | { type: "color"; value: string }
   | { type: "boolean"; value: boolean }
   | { type: "number"; value: number }
+  | { type: "numbers"; value: readonly number[]; min?: number; max?: number }
+  | { type: "coordinate"; value: number }
+  | { type: "labels"; value: readonly (string | number)[]; min?: number; max?: number }
+  | { type: "colors"; value: string | readonly string[] }
   | { type: "enum"; value: string; options: string[] };
 
 export type PlotlyBinding = {
   parameter: string;
   expression?: Expression;
   target:
-    | { kind: "series"; id: string; field: "points" | "name" | "color" | "dash" }
+    | { kind: "series"; id: string; field: "points" | "name" | "color" | "dash" | "values" | "labels" | "bin_edges" }
+    | { kind: "shape"; id: string; field: "x" | "visible" | "name" | "color" | "dash" }
+    | { kind: "bars"; id: "bars"; field: "mode" | "gap" | "group_gap" | "orientation" }
     | { kind: "axis"; id: string; field: "title" | "scale" | "show_grid" | "grid_color" | "grid_opacity" }
     | { kind: "axis"; id: string; field: "direction"; range?: "data" }
     | { kind: "legend"; id: "legend"; field: "position" };
@@ -75,4 +81,4 @@ export interface PlotlyJsApi<
   purge(target: HTMLElement): void;
 }
 
-export type PlotlyParameterValues = Record<string, ParameterValues[string] | PlotlyPoints>;
+export type PlotlyParameterValues = Record<string, ParameterValues[string] | PlotlyPoints | readonly (string | number)[]>;

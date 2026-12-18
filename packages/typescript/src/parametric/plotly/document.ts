@@ -5,6 +5,7 @@ import type {
 import { evaluateExpression, references } from "../expressions/evaluator.js";
 import { dataAxisTicks, gridColor } from "./axis.js";
 import { legendPlacement, legendPositions } from "./legend.js";
+import { applyBarSeries, applyBarOrientation, barCategoryDimension, barValueDimension, barModes, barOrientations, setBarTicks, validateBars } from "./bar.js";
 
 type RecordValue = Record<string, unknown>;
 
@@ -16,14 +17,23 @@ const maxPoints = 10_000;
 const fieldTypes = new Map<string, PlotlyParameterSpec["type"]>([
   ["series.points", "points"], ["series.name", "string"], ["series.color", "color"],
   ["series.dash", "enum"], ["axis.title", "string"], ["axis.scale", "enum"], ["axis.direction", "enum"],
+  ["series.values", "numbers"], ["series.labels", "labels"],
+  ["series.bin_edges", "numbers"], ["shape.x", "coordinate"],
+  ["shape.visible", "boolean"], ["shape.name", "string"], ["shape.color", "color"], ["shape.dash", "enum"],
+  ["bars.mode", "enum"], ["bars.gap", "number"], ["bars.group_gap", "number"],
+  ["bars.orientation", "enum"],
   ["legend.position", "enum"],
   ["axis.show_grid", "boolean"], ["axis.grid_color", "color"], ["axis.grid_opacity", "number"],
 ]);
 const fieldChoices = new Map([
   ["series.dash", lineDashes], ["axis.scale", scales], ["axis.direction", directions], ["legend.position", legendPositions],
+  ["bars.mode", barModes],
+  ["bars.orientation", barOrientations], ["shape.dash", lineDashes],
 ]);
 const targetIds = new Map([
   ["series", /^[A-Za-z][A-Za-z0-9_-]{0,47}$/], ["axis", /^[xy](?:[2-9]|[1-9]\d+)?$/], ["legend", /^legend$/],
+  ["bars", /^bars$/],
+  ["shape", /^[A-Za-z][A-Za-z0-9_-]{0,47}$/],
 ]);
 
 function record(value: unknown): value is RecordValue {
@@ -49,6 +59,17 @@ function validPoints(value: unknown, bounds?: Extract<PlotlyParameterSpec, { typ
 }
 
 function validValue(spec: PlotlyParameterSpec, value: unknown): boolean {
+  if (spec.type === "coordinate") return typeof value === "number" && Number.isFinite(value);
+  if (spec.type === "numbers") return Array.isArray(value) && value.length > 0 && value.length <= maxPoints + 1 &&
+    value.every(item => Number.isFinite(item) && (spec.min === undefined || item >= spec.min) && (spec.max === undefined || item <= spec.max));
+  if (spec.type === "labels") return Array.isArray(value) && value.length > 0 && value.length <= maxPoints &&
+    Array.isArray(spec.value) && new Set(value).size === value.length &&
+    (typeof spec.value[0] === "number" ? value.every(item => Number.isFinite(item) &&
+      (spec.min === undefined || item >= spec.min) && (spec.max === undefined || item <= spec.max)) :
+      value.every(item => typeof item === "string" && item.trim() && item.length <= 200));
+  if (spec.type === "colors") return typeof value === "string" ? /^#[0-9a-f]{6}$/i.test(value) :
+    Array.isArray(value) && value.length > 0 && value.length <= maxPoints &&
+      value.every(item => typeof item === "string" && /^#[0-9a-f]{6}$/i.test(item));
   if (spec.type === "points") return validPoints(value, spec.bounds);
   if (spec.type === "boolean") return typeof value === "boolean";
   if (spec.type === "number") return typeof value === "number" && Number.isFinite(value) && value >= 0 && value <= 1;
@@ -77,7 +98,7 @@ export function validateNativeDocument(input: RecordValue): PlotlyNativeParametr
   const parameters = new Map<string, PlotlyParameterSpec>();
   for (const [key, spec] of entries) {
     if (!/^[A-Za-z][A-Za-z0-9_.-]{0,127}$/.test(key) || !record(spec) ||
-        !["points", "string", "color", "enum", "boolean", "number"].includes(spec.type as string)) {
+        !["points", "string", "color", "enum", "boolean", "number", "numbers", "labels", "colors", "coordinate"].includes(spec.type as string)) {
       throw new TypeError(`Invalid Plotly parameter: ${key}`);
     }
     if (spec.type === "enum" && (!Array.isArray(spec.options) || spec.options.length > 16 ||
@@ -85,6 +106,11 @@ export function validateNativeDocument(input: RecordValue): PlotlyNativeParametr
       throw new TypeError(`Invalid Plotly choices: ${key}`);
     }
     if (spec.type === "points" && !validBounds(spec.bounds)) throw new TypeError(`Invalid Plotly point bounds: ${key}`);
+    if ((spec.type === "numbers" || spec.type === "labels") &&
+        ((spec.min !== undefined && !Number.isFinite(spec.min)) || (spec.max !== undefined && !Number.isFinite(spec.max)) ||
+        (typeof spec.min === "number" && typeof spec.max === "number" && spec.min > spec.max))) {
+      throw new TypeError(`Invalid Plotly array minimum: ${key}`);
+    }
     if (spec.type === "string" && spec.format !== undefined && spec.format !== "label-token") {
       throw new TypeError(`Invalid Plotly text format: ${key}`);
     }
@@ -107,15 +133,17 @@ export function validateNativeDocument(input: RecordValue): PlotlyNativeParametr
     const validId = targetIds.get(kind)?.test(id);
     const fieldKey = `${kind}.${field}`;
     const choices = fieldChoices.get(fieldKey);
-    const validOptions = spec.type !== "enum" || (choices && spec.options.every(option => choices.has(option)));
+    const visibleExpression = fieldKey === "shape.visible" && binding.expression !== undefined;
+    const validOptions = spec.type !== "enum" || visibleExpression || (choices && spec.options.every(option => choices.has(option)));
     const validRange = range === undefined || (kind === "axis" && field === "direction" && range === "data");
     const target = `${kind}:${id}:${field}`;
-    if (!validId || spec.type !== fieldTypes.get(fieldKey) || !validOptions || !validRange || targets.has(target)) {
+    const validType = spec.type === fieldTypes.get(fieldKey) || (fieldKey === "series.color" && spec.type === "colors") || (visibleExpression && spec.type === "enum");
+    if (!validId || !validType || !validOptions || !validRange || targets.has(target)) {
       throw new TypeError(`Invalid or duplicate Plotly target: ${target}`);
     }
-    if (binding.expression !== undefined && (fieldKey !== "axis.title" ||
+    if (binding.expression !== undefined && (!["axis.title", "shape.visible"].includes(fieldKey) ||
         [...references(binding.expression)].some(name => name !== binding.parameter))) {
-      throw new TypeError("Plotly title expressions may only reference their bound parameter");
+      throw new TypeError("Plotly expressions may only reference their bound parameter and supported targets");
     }
     targets.add(target);
     boundParameters.add(binding.parameter);
@@ -165,7 +193,8 @@ function applyAxis(axis: RecordValue, field: string, value: string | boolean): v
   }
 }
 
-function setDataTicks(axis: RecordValue, id: string, traces: RecordValue[]): void {
+function setDataTicks(axis: RecordValue, id: string, traces: RecordValue[], mode?: unknown): void {
+  if (setBarTicks(axis, id, traces, mode)) return;
   const dimension = id[0]!;
   let low = Infinity;
   let high = -Infinity;
@@ -215,6 +244,7 @@ export function applyNativeParameters<TTrace extends object, TLayout extends obj
   const dataAxes = new Map<string, string>();
   const gridStyles = new Map<string, { color?: string; opacity?: number }>();
   let legendPosition: string | undefined;
+  let orientation: string | undefined;
   for (const trace of traces) {
     if (typeof trace.uid !== "string") continue;
     if (byId.has(trace.uid)) throw new TypeError(`Duplicate Plotly trace ID: ${trace.uid}`);
@@ -226,10 +256,40 @@ export function applyNativeParameters<TTrace extends object, TLayout extends obj
     if (!validValue(spec, value)) throw new RangeError(`Invalid Plotly parameter: ${parameter}`);
     if (target.kind === "series") {
       const trace = byId.get(target.id);
-      if (!trace || (trace.type !== "scatter" && trace.type !== "scattergl")) {
+      if (!trace || !["scatter", "scattergl", "bar"].includes(trace.type as string)) {
         throw new TypeError(`Unknown Plotly series: ${target.id}`);
       }
-      applySeries(trace, target.field, value as string | PlotlyPoints);
+      if (trace.type === "bar") applyBarSeries(trace, target.field, value, formatPlotlyLabel);
+      else {
+        if (!["points", "name", "color", "dash"].includes(target.field) || spec.type === "colors") {
+          throw new TypeError("Bar parameters cannot target a line series");
+        }
+        applySeries(trace, target.field, value as string | PlotlyPoints);
+      }
+    } else if (target.kind === "bars") {
+      if (target.field === "orientation") orientation = value as string;
+      else {
+        const fields = { mode: "barmode", gap: "bargap", group_gap: "bargroupgap" };
+        layoutRecord[fields[target.field]] = value;
+      }
+    } else if (target.kind === "shape") {
+      const shapes = layoutRecord.shapes;
+      if (!Array.isArray(shapes)) throw new TypeError(`Unknown Plotly marker: ${target.id}`);
+      const matches = shapes.filter(shape => record(shape) && (shape.templateitemname ?? shape.name) === target.id);
+      if (matches.length !== 1 || matches[0].type !== "line" || matches[0].xref !== "x" || matches[0].yref !== "paper") {
+        throw new TypeError(`Unsupported Plotly vertical marker: ${target.id}`);
+      }
+      const updatedShape = { ...matches[0] };
+      if (target.field === "x") Object.assign(updatedShape, { x0: value, x1: value });
+      else if (target.field === "visible") {
+        const visible = expression === undefined ? value : evaluateExpression(expression, { [parameter]: value as string });
+        if (typeof visible !== "boolean") throw new TypeError("Shape visibility expressions must return a boolean");
+        updatedShape.visible = visible;
+      } else if (target.field === "name") {
+        if (typeof value !== "string" || !value.trim()) throw new TypeError("Legend name must not be empty");
+        updatedShape.name = formatPlotlyLabel(value);
+      } else updatedShape.line = { ...updatedShape.line as object, [target.field]: value };
+      layoutRecord.shapes = shapes.map(shape => shape === matches[0] ? updatedShape : shape);
     } else if (target.kind === "axis") {
       const dimension = target.id[0];
       const key = `${dimension}axis${target.id.slice(1)}`;
@@ -254,13 +314,31 @@ export function applyNativeParameters<TTrace extends object, TLayout extends obj
       legendPosition = value as string;
     }
   }
+  validateBars(traces);
+  // Check stacked totals against declared Y bounds before changing the figure.
+  if (layoutRecord.barmode !== "group") {
+    const totals = new Map<string, number>();
+    for (const trace of traces.filter(item => item.type === "bar")) {
+      const binding = document.bindings.find(item => item.target.kind === "series" && item.target.id === trace.uid && item.target.field === "values");
+      const spec = binding ? document.parameters[binding.parameter] : undefined;
+      (trace[barValueDimension(trace)] as number[]).forEach((value, index) => {
+        const key = JSON.stringify([trace.yaxis ?? "y", trace.xaxis ?? "x", (trace[barCategoryDimension(trace)] as unknown[])[index], value >= 0]);
+        const total = (totals.get(key) ?? 0) + value;
+        if (!Number.isFinite(total) || (spec?.type === "numbers" &&
+            ((spec.min !== undefined && total < spec.min) || (spec.max !== undefined && total > spec.max)))) {
+          throw new RangeError("Stacked bar totals must be finite and within the axis bounds");
+        }
+        totals.set(key, total);
+      });
+    }
+  }
   validateLogAxes(layoutRecord, traces);
   for (const id of document.dataAxes ?? []) dataAxes.set(`${id[0]}axis${id.slice(1)}`, id);
   for (const [key, id] of dataAxes) {
     const axis = layoutRecord[key];
     if (!record(axis)) throw new TypeError(`Unknown Plotly axis: ${id}`);
     const updatedAxis = { ...axis };
-    setDataTicks(updatedAxis, id, traces);
+    setDataTicks(updatedAxis, id, traces, layoutRecord.barmode);
     layoutRecord[key] = updatedAxis;
   }
   for (const [key, { color, opacity }] of gridStyles) {
@@ -269,6 +347,7 @@ export function applyNativeParameters<TTrace extends object, TLayout extends obj
     axis.gridcolor = gridColor(color, opacity);
     axis.minor = { ...(record(axis.minor) ? axis.minor : {}), gridcolor: gridColor(color, opacity * 0.6) };
   }
+  applyBarOrientation(traces, layoutRecord, orientation);
   if (legendPosition !== undefined) {
     const legend = record(layoutRecord.legend) ? layoutRecord.legend : {};
     layoutRecord.legend = { ...legend, ...legendPlacement(legendPosition, traces, layoutRecord) };

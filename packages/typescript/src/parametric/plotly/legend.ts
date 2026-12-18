@@ -1,4 +1,5 @@
 type Point = [number, number];
+import { barCategoryDimension } from "./bar.js";
 
 const corners = ["top-right", "top-left", "bottom-right", "bottom-left"] as const;
 export const legendPositions = new Set<string>(["auto", ...corners]);
@@ -42,10 +43,24 @@ function lengthInBox(start: Point, end: Point, lower: Point, upper: Point): numb
 }
 
 function automaticCorner(traces: Record<string, unknown>[], layout: Record<string, unknown>): string {
+  const barLabels = [...new Set(traces.filter(trace => trace.type === "bar").flatMap(trace => {
+    const labels = trace[barCategoryDimension(trace)];
+    return Array.isArray(labels) ? labels : [];
+  }))];
+  const categoryPositions = new Map(barLabels.map((label, index) => [label, index + 1]));
   const series = traces.flatMap(trace => {
     if (trace.visible === false || trace.visible === "legendonly" ||
         (trace.xaxis ?? "x") !== "x" || (trace.yaxis ?? "y") !== "y") return [];
-    const { x, y } = trace;
+    let { x, y } = trace;
+    if (trace.type === "bar") {
+      const dimension = barCategoryDimension(trace);
+      const labels = trace[dimension];
+      if (Array.isArray(labels) && labels.every(value => typeof value === "string")) {
+        const positions = labels.map(value => categoryPositions.get(value)!);
+        if (dimension === "x") x = positions;
+        else y = positions;
+      }
+    }
     if (!Array.isArray(x) || !Array.isArray(y) || !x.length || x.length !== y.length ||
         !x.every(Number.isFinite) || !y.every(Number.isFinite)) return [];
     const name = typeof trace.name === "string" ? trace.name.replace(/&(amp|lt|gt|quot|#x27);/g, "_") : "";
