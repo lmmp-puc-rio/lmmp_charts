@@ -2,7 +2,9 @@
 
 from typing import Any
 
-from lmmp_charts.models.line import AXIS_DIRECTIONS, AXIS_SCALES, LEGEND_POSITIONS, LINE_DASHES, LineChartConfig
+from lmmp_charts.models.line import LINE_DASHES, LineChartConfig
+
+from .axes import axis_parameters
 
 
 def line_parameters(model: LineChartConfig) -> dict[str, Any]:
@@ -24,26 +26,9 @@ def line_parameters(model: LineChartConfig) -> dict[str, Any]:
             key = f"series.{series.id}.{field}"
             parameters[key] = definition
             bindings.append({"parameter": key, "target": {"kind": "series", "id": series.id, "field": field}})
-    for identifier, axis in (("x", model.x_axis), ("y", model.y_axis)):
-        fields = {
-            "title": {"type": "string", "value": axis.title},
-            "scale": {"type": "enum", "value": axis.scale, "options": list(AXIS_SCALES)},
-            "direction": {"type": "enum", "value": axis.direction, "options": list(AXIS_DIRECTIONS)},
-            "show_grid": {"type": "boolean", "value": axis.show_grid},
-            "grid_color": {"type": "color", "value": axis.grid_color},
-            "grid_opacity": {"type": "number", "value": float(axis.grid_opacity)},
-        }
-        if axis.bounds is not None:
-            del fields["scale"], fields["direction"]
-        for field, definition in fields.items():
-            key = f"axes.{identifier}.{field}"
-            parameters[key] = definition
-            target = {"kind": "axis", "id": identifier, "field": field}
-            if field == "direction":
-                target["range"] = "data"
-            bindings.append({"parameter": key, "target": target})
-    parameters["legend.position"] = {"type": "enum", "value": model.legend_position, "options": list(LEGEND_POSITIONS)}
-    bindings.append({"parameter": "legend.position", "target": {"kind": "legend", "id": "legend", "field": "position"}})
+    axes = axis_parameters(model.x_axis, model.y_axis, model.legend_position)
+    parameters.update(axes["parameters"])
+    bindings.extend(axes["bindings"])
     return {
         "format": "lmmp-parametric-plotly", "version": "1.0.0",
         "parameters": parameters, "bindings": bindings,
