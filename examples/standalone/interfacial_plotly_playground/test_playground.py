@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 import threading
 import unittest
+from unittest.mock import patch
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
@@ -42,6 +43,9 @@ class PlotlyPlaygroundTests(unittest.TestCase):
             "/interfacial/plotly": b"Playground interfacial Plotly",
             "/interfacial/svg": b"Interfacial SVG Playground",
             "/shared/line_chart.js": b"updateParameters",
+            "/shared/bar_series.mjs": b"addBarSeries",
+            "/shared/form_errors.mjs": b"validateNativeValues",
+            "/shared/form_errors.css": b"aria-invalid",
             "/shared/line_chart.css": b".workspace",
             "/app.js": b"updateParameters",
             "/api/example": b"Bentheimer",
@@ -66,7 +70,7 @@ class PlotlyPlaygroundTests(unittest.TestCase):
         self.assertEqual(contract["document"]["parameters"]["theta"]["value"], 45)
 
     def test_line_chart_pages_load_their_own_parametric_figures(self) -> None:
-        for graph, series_count in (("line", 2), ("pc", 1), ("krel", 2)):
+        for graph, series_count in (("line", 2), ("pc", 1), ("krel", 2), ("bar", 2), ("hist", 1)):
             with self.subTest(graph=graph):
                 with urlopen(f"{self.url}/{graph}", timeout=4) as page:
                     markup = page.read()
@@ -84,10 +88,32 @@ class PlotlyPlaygroundTests(unittest.TestCase):
     def test_index_links_to_each_chart_and_svg_endpoint_is_available(self) -> None:
         with urlopen(self.url + "/", timeout=4) as response:
             index = response.read()
-        for path in ("/line", "/pc", "/krel", "/interfacial/plotly", "/interfacial/svg"):
+        for path in ("/line", "/pc", "/krel", "/bar", "/hist", "/interfacial/plotly", "/interfacial/svg"):
             self.assertIn(f'href="{path}"'.encode(), index)
         payload = self.post("/api/svg", json.loads(CONFIG_PATH.read_text(encoding="utf-8")))
         self.assertEqual(payload["format"], "lmmp-parametric-svg")
+
+    def test_histogram_endpoint_uses_aggregates_and_a_mean_marker(self) -> None:
+        with urlopen(self.url + "/api/hist/parametric", timeout=4) as response:
+            payload = json.load(response)
+        parameters = payload["parametric"]["parameters"]
+        self.assertNotIn("document", payload["parametric"])
+        self.assertFalse(any("samples" in key for key in parameters))
+        self.assertNotIn("series.distribution.values", parameters)
+        self.assertNotIn("histogram.bin_edges", parameters)
+        self.assertEqual(parameters["histogram.statistic"]["options"], ["mean", "median"])
+        self.assertEqual(len(payload["layout"]["shapes"]), 2)
+        self.assertTrue(payload["layout"]["shapes"][0]["visible"])
+        self.assertFalse(payload["layout"]["shapes"][1]["visible"])
+        self.assertEqual(payload["layout"]["xaxis"]["type"], "linear")
+        self.assertEqual(payload["layout"]["yaxis"]["type"], "linear")
+
+    def test_invalid_histogram_backend_input_returns_json_error(self) -> None:
+        with patch("_shared.plotly_server.hist_example", side_effect=ValueError("Histogram bins must be an integer.")):
+            with self.assertRaises(HTTPError) as captured:
+                urlopen(self.url + "/api/hist/parametric", timeout=4)
+        self.assertEqual(captured.exception.code, 422)
+        self.assertIn("bins", json.load(captured.exception)["error"])
 
     def test_static_route_uses_updated_values(self) -> None:
         config = json.loads(CONFIG_PATH.read_text(encoding="utf-8"))

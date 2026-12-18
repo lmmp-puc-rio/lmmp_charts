@@ -63,6 +63,10 @@ class HttpApiTests(unittest.TestCase):
         with urlopen(self.url + "/typescript/renderers/svg/SvgRenderer.js", timeout=4) as response:
             self.assertIn("javascript", response.headers["Content-Type"])
             self.assertIn(b"class SvgRenderer", response.read())
+        for path, content in (("/shared/form_errors.mjs", b"validateDrawingValues"),
+                              ("/shared/form_errors.css", b"aria-invalid")):
+            with self.subTest(path=path), urlopen(self.url + path, timeout=4) as response:
+                self.assertIn(content, response.read())
 
     def test_http_endpoint_returns_svg_contract(self) -> None:
         request = Request(
