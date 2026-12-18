@@ -108,6 +108,9 @@ reaproveita suas expressões e restrições. O diagrama mostra esse fluxo do
 
 - `charts/interfacial_chart.py` define `InterfacialChart`, interface pública e coordenação.
 - `charts/line_chart.py` define `LineChart`. `rendering/plotly/line_builder.py` converte as séries e os eixos de `LineChartConfig` em uma figura Plotly.
+- `charts/bar_chart.py` define o primitivo `BarChart`. `rendering/plotly/bar_builder.py` converte `BarChartConfig` em barras agrupadas/empilhadas, reutilizando o estilo dos eixos e a legenda existentes.
+- `charts/hist_chart.py` recebe amostras, número de bins e limites e compõe `BarChart` após calcular as contagens, a média e a mediana. O contrato do frontend permite apenas alterar aparência e escolher uma das estatísticas precomputadas, sem transportar as amostras individuais.
+- `parametric/plotly/axes.py` compartilha as definições dos eixos e da legenda entre os primitivos LineChart e BarChart. `parametric/plotly/bar.py` declara os bindings de barras e espaçamentos.
 - `rendering/plotly/interfacial_builder.py` define `InterfacialBuilder`, que constrói a representação Plotly usando a geometria compartilhada.
 - Os renderers Plotly ficam em módulos nomeados pelo componente físico representado (`flat_interface.py` e `corner_interface.py`), não pelas primitivas geométricas usadas no cálculo.
 - `rendering/svg/interfacial_builder.py` define um `InterfacialBuilder` separado no namespace SVG; ele produz um documento paramétrico sem alterar a saída Plotly padrão.

@@ -25,6 +25,8 @@ Implementado: modelos, geometria, gráfico Plotly de referência, façade `Inter
 
 Os quatro gráficos compartilham `generate()`, `generate_parametric()` e `to_figure()`. Os construtores permanecem específicos: `Wettability` para `InterfacialChart`, `LineChartConfig` para `LineChart` e argumentos diretos para os presets `PcChart` e `KRelChart`. Consulte os guias em `docs/guidelines/` para os exemplos e parâmetros disponíveis.
 
+Na branch `BarCharts`, `BarChart` acrescenta o primitivo de barras com `BarChartConfig` e `BarSeries`, orientação `v`/`h` e eixo lógico de categorias/posições sempre linear. `HistChart` compõe esse primitivo e recebe todas as amostras, número de bins e limites no Python; a biblioteca calcula bins, contagens, média e mediana. O frontend do HistChart só edita cores, estatística exibida, cor/traço da linha, legendas e títulos, mantendo os eixos lineares e as barras verticais. Os playgrounds `/bar` e `/hist` usam o contrato nativo sem `.document` e o mesmo servidor standalone. As amostras não são transportadas ao navegador.
+
 Versões: pacote Python e npm `0.4.0` (desenvolvimento, sem release); contrato SVG `1.0.0`.
 
 ## Começo recomendado no Codex

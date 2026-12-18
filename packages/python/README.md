@@ -33,6 +33,14 @@ payload = chart.generate()  # dict: data/layout/config
 # chart.show()             # opcional, usando renderer Python
 ```
 
+Os gráficos com eixos incluem os primitivos [LineChart](../../docs/guidelines/line_chart.md)
+e [BarChart](../../docs/guidelines/bar_chart.md), além dos presets
+[PcChart e KRelChart](../../docs/guidelines/saturation_charts.md) e
+[HistChart](../../docs/guidelines/hist_chart.md). Todos oferecem `generate()`,
+`generate_parametric()` e `to_figure()`. O HistChart recebe todas as amostras,
+o número de bins e os limites no Python. A biblioteca calcula contagens,
+média e mediana e mantém as amostras fora do payload.
+
 ## Build
 
 ```bash

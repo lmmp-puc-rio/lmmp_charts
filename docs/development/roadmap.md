@@ -8,3 +8,8 @@
 6. Registrar resultados no repositório e só avançar para novos gráficos após aprovação do escopo de cada incremento.
 
 O contrato SVG inclui renderização segura no DOM e um playground standalone. `InterfacialChart.generate_parametric()` permite atualizar no frontend os ângulos, nomes e cores definidos no contrato SVG sem nova requisição. `LineChart`, `PcChart` e `KRelChart` usam bindings nativos de Plotly nos playgrounds `/line`, `/pc` e `/krel`. Composição de figuras, wrappers React e uma suíte de navegador no repositório continuam pendentes.
+
+Na branch `BarCharts`, o primitivo `BarChart` e o preset `HistChart` acrescentam
+os playgrounds `/bar` e `/hist`, com exemplos Python e testes entre linguagens.
+O HistChart recebe amostras na API Python, calcula bins, contagens, média e
+mediana e transporta apenas os resultados. Seu frontend permite ajustes de aparência.

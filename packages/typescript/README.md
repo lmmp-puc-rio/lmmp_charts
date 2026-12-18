@@ -40,6 +40,13 @@ Os guias de [InterfacialChart](../../docs/guidelines/interfacial_chart.md),
 [PcChart e KRelChart](../../docs/guidelines/saturation_charts.md)
 listam os nomes e os tipos dos parâmetros para conectar aos inputs da aplicação.
 
+[BarChart](../../docs/guidelines/bar_chart.md) e [HistChart](../../docs/guidelines/hist_chart.md)
+também usam os bindings nativos: valores, categorias, cores únicas ou por
+barra, agrupamento, espaçamentos e orientação no BarChart. No HistChart,
+apenas cores, legendas, títulos e a seleção entre média e mediana calculadas
+pelo Python são editáveis. Esses gráficos ficam em `parametric.parameters` e `parametric.bindings`,
+sem `.document`. O navegador não recebe as amostras individuais do histograma.
+
 ```ts
 import { PlotlyRenderer } from "@lmmp/charts";
 

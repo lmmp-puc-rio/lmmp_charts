@@ -77,3 +77,21 @@
 4. Os guidelines são nomeados pelo gráfico: `interfacial_chart.md`, `line_chart.md` e `saturation_charts.md`. Eles documentam entradas, saídas e parâmetros locais de cada caso.
 5. Gráficos `axisChart`, como `LineChart`, `PcChart` e `KRelChart`, usam `parametric.parameters` e `parametric.bindings` diretamente. Gráficos `drawingChart` usam `parametric.document` para descrever parâmetros, expressões, restrições e alvos específicos do desenho. O `InterfacialChart` reaproveita ali seu contrato SVG. Essas categorias descrevem as famílias de gráficos e não acrescentam um campo obrigatório ao payload nem alteram sua versão.
 6. `PcChart` também expõe `phase` no contrato nativo para atualizar localmente o título LaTeX da saturação, reutilizando o mesmo binding declarativo e a validação usados pelo `KRelChart`. A unidade de pressão continua definida no Python.
+
+## 2026-12-15 — BarChart e HistChart
+
+1. `BarChart` é um primitivo `axisChart` com `BarChartConfig` e `BarSeries`, seguindo Chart + Builder. Reutiliza `AxisSpec`, o estilo cartesiano, a legenda e os métodos `generate()`, `generate_parametric()` e `to_figure()`.
+2. O primitivo aceita posições numéricas ou categorias, múltiplas séries agrupadas/empilhadas, uma cor por série ou por barra e espaçamentos entre grupos e dentro deles. Os espaçamentos padrão são zero.
+3. `HistChart` compõe `BarChart` por preset. Recebe limites de bins, contagens e a média previamente calculada, mantendo amostras grandes no backend. Os títulos X e Y são entradas, permitindo usar “Contagem de poros” e “Contagem de gargantas” em figuras distintas.
+4. A média é uma entrada independente, preservada sem estimativa pelos centros dos bins. A representação padrão usa barras azuis com contorno escuro, fundo branco sem grade e linha vertical laranja pontilhada na média.
+5. Os parâmetros seguem diretamente em `parametric.parameters` e `parametric.bindings`. O renderer aceita alvos nativos para barras, limites de bins e marcadores verticais identificados por nome. O TypeScript apenas aplica geometria e estilos declarados, sem agregar amostras nem calcular estatísticas da rede.
+6. Os playgrounds individuais `/bar` e `/hist` reutilizam o formulário compartilhado e aparecem no índice. Cada pasta mantém o próprio exemplo JSON e o backend Python que exporta JSON paramétrico Plotly, PNG e SVG estático. As versões dos pacotes e contratos permanecem inalteradas.
+7. O playground BarChart permite incluir séries localmente e organiza seus campos em painéis colapsáveis. O helper da aplicação copia uma série válida, cria um ID único e acrescenta parâmetros e bindings à figura. A mudança de estrutura usa `PlotlyRenderer.update()` com a figura completa e os valores correntes da GUI; edições posteriores seguem usando `updateParameters()`. A API pública do renderer permanece inalterada.
+
+## 2026-12-16 — Orientação das barras e separação do HistChart
+
+1. `BarChartConfig.orientation` aceita `v` (padrão) e `h`. `x_axis` mantém o papel lógico de categorias/posições e `y_axis` o de valores; títulos, grades, direções e limites acompanham os dados ao trocar a orientação. O eixo de categorias/posições sempre é linear, inclusive para posições numéricas. Apenas o eixo de valores pode ser logarítmico.
+2. A entrada anterior do `HistChart` com agregados é substituída por amostras completas, número de bins e limites X/Y. A biblioteca calcula os limites dos bins, contagens, média e mediana no Python. O limite X define os bins; os limites Y são de exibição. As estatísticas usam todas as amostras.
+3. O payload do HistChart contém somente os resultados agregados. No frontend, o contrato expõe cores das barras, seleção de média/mediana, cor/traço da linha estatística, nomes das legendas e títulos. Dados, escalas, limites, grades e orientação ficam fora dos parâmetros locais.
+4. A aparência padrão do HistChart continua com fundo branco, sem grade, barras verticais azuis, eixos lineares e média em linha vertical laranja pontilhada. A mediana precomputada pode ser selecionada sem nova requisição.
+5. Dois marcadores identificados por `templateitemname` mantêm suas coordenadas fixas. Bindings genéricos de visibilidade, nome, cor e traço permitem a seleção e os ajustes de aparência. Expressões de visibilidade são booleanas e usam a gramática segura existente. Nenhuma estatística é calculada no TypeScript.

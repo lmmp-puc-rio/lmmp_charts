@@ -6,7 +6,7 @@ Biblioteca de gráficos científicos LMMP, com API de geração em Python e inte
 
 ## Pacotes
 
-- [`packages/python`](packages/python): `models`, `geometry`, `charts`, `parametric/expressions`, `parametric/svg`, `rendering/plotly` e o builder SVG paramétrico em `rendering/svg`. A classe pública é `InterfacialChart`.
+- [`packages/python`](packages/python): modelos, geometria, contratos paramétricos e geração Plotly/SVG. A API pública inclui `InterfacialChart`, os primitivos `LineChart` e `BarChart` e os presets `PcChart`, `KRelChart` e `HistChart`.
 - [`packages/typescript`](packages/typescript): `PlotlyRenderer` consome payloads Plotly e atualiza localmente os parâmetros declarados pelo backend; também inclui o contrato SVG paramétrico e o `SvgRenderer` seguro. Nome npm: `@lmmp/charts`.
 - [`docs`](docs): arquitetura, decisões, contrato SVG, relatório e instruções de continuidade para Codex/VS Code.
 
@@ -48,6 +48,13 @@ Microsoft Edge. [Exportação estática no Plotly](https://plotly.com/python/sta
 Os presets [`PcChart` e `KRelChart`](docs/guidelines/saturation_charts.md)
 incluem exemplos Python que geram o payload Plotly paramétrico, PNG e SVG.
 
+[`BarChart`](docs/guidelines/bar_chart.md) oferece barras laterais ou empilhadas,
+cores por série ou por barra e espaçamentos configuráveis. O preset
+[`HistChart`](docs/guidelines/hist_chart.md) recebe amostras, número de bins
+e limites no Python, onde calcula contagens, média e mediana. No frontend,
+expõe apenas ajustes de aparência, títulos e seleção da estatística.
+Ambos incluem exemplos de exportação e playgrounds.
+
 ## TypeScript — desenvolvimento
 
 ```bash
@@ -74,6 +81,7 @@ Acesse `http://127.0.0.1:8767` para o índice dos playgrounds ou
 [`/line`](examples/standalone/line_chart_playground/README.md) no mesmo servidor
 para editar séries e eixos do `LineChart`.
 Use `/pc` para pressão capilar, `/krel` para permeabilidade relativa,
+`/bar` para barras, `/hist` para histogramas,
 `/interfacial/plotly` e `/interfacial/svg` para o diagrama interfacial.
 
 ```bash
@@ -92,6 +100,8 @@ Leia primeiro [`AGENTS.md`](AGENTS.md) e [`docs/development/codex_handoff.md`](d
 - [InterfacialChart e parâmetros para a GUI](docs/guidelines/interfacial_chart.md)
 - [LineChart, séries e eixos editáveis](docs/guidelines/line_chart.md)
 - [PcChart e KRelChart, presets de saturação](docs/guidelines/saturation_charts.md)
+- [BarChart, barras agrupadas e empilhadas](docs/guidelines/bar_chart.md)
+- [HistChart, distribuições agregadas e média](docs/guidelines/hist_chart.md)
 - [Próximas etapas](docs/development/roadmap.md)
 - [Comandos de testes](docs/development/testing.md)
 - [Publicar no GitHub e abrir no Codex](docs/development/github_setup.md)

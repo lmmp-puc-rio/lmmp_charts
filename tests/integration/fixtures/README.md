@@ -1,6 +1,11 @@
 # Fixtures de equivalência Python e TypeScript
 
-Esses arquivos são usados pelas duas implementações do avaliador declarativo.
+`bar_chart.json`, `bar_horizontal_chart.json` e `hist_chart.json` são figuras paramétricas completas
+geradas pelos exemplos Python. Os testes Python verificam a geração desses
+documentos, e os testes TypeScript usam os mesmos arquivos para validar
+edições locais, paletas, empilhamento, orientação e seleção de média/mediana.
+
+As fixtures de expressões e do SVG são usadas pelas duas implementações do avaliador declarativo.
 Os resultados esperados permitem verificar que uma mesma entrada gera as
 mesmas saídas nas duas linguagens.
 
