@@ -3,6 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="stylesheet" href="/shared/form_errors.css">
   <title>LMMP Charts | SVG Playground</title>
   <style>
     :root {
@@ -170,6 +171,8 @@
   </main>
   <script type="module">
     import { SvgRenderer } from "/typescript/renderers/svg/SvgRenderer.js";
+    import { evaluateExpression, references } from "/typescript/parametric/expressions/evaluator.js";
+    import { attachFieldFeedback, FieldValidationError, showFieldErrors, updateErrorMessage, validateDrawingValues } from "/shared/form_errors.mjs";
 
     const renderer = new SvgRenderer();
     const container = document.querySelector("#svg-output");
@@ -178,27 +181,34 @@
     const applyButton = document.querySelector("#apply-json");
     const resetButton = document.querySelector("#reset");
     let exampleConfig;
+    let drawingDocument;
+    const fields = document.querySelector(".content");
+    for (const [id, parameter] of Object.entries({
+      theta: "theta", theta_advancing: "theta_advancing", theta_receding: "theta_receding",
+      wetting_name: "wetting.name", wetting_color: "wetting.color",
+      non_wetting_name: "non_wetting.name", non_wetting_color: "non_wetting.color",
+      config: "config",
+    })) {
+      const control = document.getElementById(id);
+      control.dataset.parameter = parameter;
+      attachFieldFeedback(control);
+    }
 
     function setStatus(message, state = "ready") {
       status.textContent = message;
       status.dataset.state = state;
     }
 
-    function writeControls(config) {
-      document.querySelector("#theta").value = config.angles.theta;
-      document.querySelector("#theta_advancing").value = config.angles.theta_advancing;
-      document.querySelector("#theta_receding").value = config.angles.theta_receding;
-      document.querySelector("#wetting_name").value = config.fluids.wetting.name;
-      document.querySelector("#wetting_color").value = config.fluids.wetting.color;
-      document.querySelector("#non_wetting_name").value = config.fluids.non_wetting.name;
-      document.querySelector("#non_wetting_color").value = config.fluids.non_wetting.color;
+    function writeControls(parameters) {
+      // Populate from the normalized backend contract, including JSON aliases.
+      for (const control of fields.querySelectorAll("input[data-parameter]")) {
+        control.value = parameters[control.dataset.parameter].value;
+      }
     }
 
     function parameterValues() {
       const readNumber = id => {
-        const value = document.querySelector(`#${id}`).valueAsNumber;
-        if (!Number.isFinite(value)) throw new TypeError(`Informe um valor numérico válido para ${id}.`);
-        return value;
+        return document.querySelector(`#${id}`).valueAsNumber;
       };
       return {
         theta: readNumber("theta"),
@@ -226,24 +236,32 @@
       applyButton.disabled = true;
       setStatus("Gerando documento com o builder Python...", "loading");
       try {
-        const document = await requestDocument(config);
-        renderer.mount(container, document);
+        const payload = await requestDocument(config);
+        renderer.mount(container, payload);
+        drawingDocument = payload;
         configField.value = JSON.stringify(config, null, 2);
-        writeControls(config);
+        writeControls(payload.parameters);
+        showFieldErrors(fields, new Map());
         setStatus("Documento SVG gerado e sanitizado.");
       } catch (error) {
-        setStatus(error instanceof Error ? error.message : String(error), "error");
+        showFieldErrors(fields, new Map([["config", `Não foi possível gerar o SVG: ${error.message}`]]));
+        setStatus("Revise a configuração JSON destacada. A última figura válida foi mantida.", "error");
       } finally {
         applyButton.disabled = false;
       }
     }
 
     function updateBindings() {
+      if (!drawingDocument) return;
       try {
-        renderer.update(parameterValues());
+        const values = parameterValues();
+        const errors = validateDrawingValues(drawingDocument, values, { evaluateExpression, references });
+        showFieldErrors(fields, errors);
+        if (errors.size) throw new FieldValidationError(errors);
+        renderer.update(values);
         setStatus("Bindings atualizados no navegador.");
       } catch (error) {
-        setStatus(error instanceof Error ? error.message : String(error), "error");
+        setStatus(updateErrorMessage(error), "error");
       }
     }
 
@@ -252,7 +270,8 @@
         const config = JSON.parse(configField.value);
         void applyConfig(config);
       } catch (error) {
-        setStatus(error instanceof Error ? error.message : String(error), "error");
+        showFieldErrors(fields, new Map([["config", "JSON inválido. Verifique aspas, vírgulas e chaves antes de gerar o documento."]]));
+        setStatus("Corrija a configuração JSON destacada. A última figura válida foi mantida.", "error");
       }
     });
     resetButton.addEventListener("click", () => void applyConfig(exampleConfig));

@@ -61,6 +61,8 @@ class PlaygroundHandler(BaseHTTPRequestHandler):
         assets = {
             "/": (EXAMPLE_ROOT / "index.html", "text/html; charset=utf-8"),
             "/index.html": (EXAMPLE_ROOT / "index.html", "text/html; charset=utf-8"),
+            "/shared/form_errors.mjs": (EXAMPLE_ROOT.parent / "_shared" / "form_errors.mjs", "application/javascript; charset=utf-8"),
+            "/shared/form_errors.css": (EXAMPLE_ROOT.parent / "_shared" / "form_errors.css", "text/css; charset=utf-8"),
         }
         if path in {"/api/example", "/api/svg/example"}:
             self._respond(200, CONFIG_PATH.read_bytes(), "application/json; charset=utf-8")

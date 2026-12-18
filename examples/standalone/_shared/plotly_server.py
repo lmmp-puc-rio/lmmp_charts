@@ -22,6 +22,8 @@ if str(PYTHON_SOURCE) not in sys.path:
 sys.path.insert(0, str(STANDALONE_ROOT))
 
 from krel_chart_playground.backend import example_chart as krel_example  # noqa: E402
+from bar_chart_playground.backend import example_chart as bar_example  # noqa: E402
+from hist_chart_playground.backend import example_chart as hist_example  # noqa: E402
 from line_chart_playground.backend import example_chart as line_example  # noqa: E402
 from pc_chart_playground.backend import example_chart as pc_example  # noqa: E402
 from lmmp_charts import InterfacialChart, Wettability  # noqa: E402
@@ -74,10 +76,13 @@ class PlaygroundHandler(BaseHTTPRequestHandler):
             "/api/example": (CONFIG_PATH, JSON),
             "/api/svg/example": (SVG_CONFIG_PATH, JSON),
             "/shared/line_chart.js": (SHARED_ROOT / "line_chart.js", JAVASCRIPT),
+            "/shared/bar_series.mjs": (SHARED_ROOT / "bar_series.mjs", JAVASCRIPT),
+            "/shared/form_errors.mjs": (SHARED_ROOT / "form_errors.mjs", JAVASCRIPT),
+            "/shared/form_errors.css": (SHARED_ROOT / "form_errors.css", "text/css; charset=utf-8"),
             "/shared/line_chart.css": (SHARED_ROOT / "line_chart.css", "text/css; charset=utf-8"),
             "/line/app.js": (SHARED_ROOT / "line_chart.js", JAVASCRIPT),
         }
-        for chart in ("line", "pc", "krel"):
+        for chart in ("line", "pc", "krel", "bar", "hist"):
             page = STANDALONE_ROOT / f"{chart}_chart_playground" / "index.html"
             for route in (f"/{chart}", f"/{chart}/"):
                 assets[route] = (page, "text/html; charset=utf-8")
@@ -85,9 +90,14 @@ class PlaygroundHandler(BaseHTTPRequestHandler):
             "/api/line/parametric": line_example,
             "/api/pc/parametric": pc_example,
             "/api/krel/parametric": krel_example,
+            "/api/bar/parametric": bar_example,
+            "/api/hist/parametric": hist_example,
         }
         if path in examples:
-            self._json(200, examples[path]().generate_parametric())
+            try:
+                self._json(200, examples[path]().generate_parametric())
+            except (ValueError, TypeError, OverflowError) as error:
+                self._json(422, {"error": str(error)})
             return
         if path == "/vendor/plotly.js":
             self._respond(200, plotly_bundle(), JAVASCRIPT)

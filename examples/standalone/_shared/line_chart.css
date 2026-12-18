@@ -1,3 +1,4 @@
+@import url("/shared/form_errors.css");
 :root {
       font-family: "Segoe UI", system-ui, sans-serif; color: #17263b; background: #eef2f6;
       --muted: #50627a; --line: #dce4ed;
@@ -28,6 +29,18 @@
     :focus-visible { outline: 2px solid #3973c6; outline-offset: 2px; }
     .status { margin: 0 0 12px; font-size: .88rem; color: var(--muted); }
     .status[data-error=true] { color: #942b26; }
+    .series-section { margin-bottom: 18px; }
+    .series-section h2 { font-size: 1rem; margin: 0 0 10px; }
+    .series-panel { margin-bottom: 10px; border: 1px solid var(--line); border-radius: 7px; }
+    .series-panel summary { padding: 11px; cursor: pointer; font-size: .9rem; font-weight: 700; }
+    .series-panel summary::marker { color: #2056a4; }
+    .series-panel[open] summary { border-bottom: 1px solid var(--line); }
+    .series-count { float: right; font-weight: 400; font-size: .8rem; color: var(--muted); margin-left: 8px; }
+    .series-fields { padding: 11px; }
+    #add-series { width: 100%; padding: 9px 12px; color: white; background: #2056a4; border: 0;
+      border-radius: 6px; font: inherit; font-size: .9rem; cursor: pointer; }
+    #add-series:hover { background: #17427f; }
+    #add-series:disabled { opacity: .55; cursor: default; }
     @media (max-width: 780px) {
       .workspace { grid-template-columns: minmax(0, 1fr); }
       .figure { position: static; }

@@ -1,6 +1,8 @@
-import { PlotlyRenderer } from "/typescript/index.js";
+import { PlotlyRenderer, evaluateExpression, references } from "/typescript/index.js";
+import { attachFieldFeedback, FieldValidationError, showFieldErrors, updateErrorMessage, validateDrawingValues } from "/shared/form_errors.mjs";
 
 const form = document.querySelector("#parameters");
+form.noValidate = true;
 const controls = document.querySelector("#controls");
 const status = document.querySelector("#status");
 const resetButton = document.querySelector("#reset");
@@ -9,6 +11,7 @@ const pythonButton = document.querySelector("#generate-python");
 let ready = false;
 let busy = false;
 let exampleConfig;
+for (const control of form.querySelectorAll("input")) attachFieldFeedback(control);
 
 function createView(container, plotly) {
   // Injete o Plotly.js da aplicação e use uma instância por figura.
@@ -46,10 +49,8 @@ function createView(container, plotly) {
 // FormData retorna texto. Converta os ângulos para números e mantenha nomes e
 // cores como strings. Chaves como "wetting.color" são literais.
 function readParameters() {
-  const values = new FormData(form);
-  return Object.fromEntries(Array.from(values, ([name, value]) => [
-    name,
-    form.elements.namedItem(name).type === "number" ? Number(value) : value,
+  return Object.fromEntries(Array.from(form.querySelectorAll("input[name]"), control => [
+    control.name, control.type === "number" ? control.valueAsNumber : control.value,
   ]));
 }
 
@@ -113,6 +114,15 @@ function start(plotly) {
   const pythonView = createView(document.querySelector("#python-plot"), plotly);
   let latestEdit = 0;
   let localUpdates = Promise.resolve();
+  let drawingDocument;
+
+  function validParameters(reveal = false) {
+    const parameters = readParameters();
+    const errors = validateDrawingValues(drawingDocument, parameters, { evaluateExpression, references });
+    showFieldErrors(form, errors, { reveal });
+    if (errors.size) throw new FieldValidationError(errors);
+    return parameters;
+  }
 
   function restoreExample() {
     return run("Carregando as duas figuras…", "Exemplo carregado nas duas figuras.", async () => {
@@ -127,11 +137,13 @@ function start(plotly) {
       ]);
       await localView.show(local);
       await pythonView.show(python);
+      drawingDocument = local.parametric.document;
       // Cada definição traz o valor inicial em .value. Use o atributo name do
       // input para ligar o controle à sua definição, inclusive se houver pontos.
       for (const [name, parameter] of Object.entries(local.parametric.document.parameters)) {
         form.elements.namedItem(name).value = parameter.value;
       }
+      showFieldErrors(form, new Map());
       ready = true;
     });
   }
@@ -139,20 +151,21 @@ function start(plotly) {
   form.addEventListener("input", () => {
     if (!ready || busy) return;
     const edit = ++latestEdit;
-    const parameters = form.checkValidity() ? readParameters() : undefined;
+    let parameters;
+    try { parameters = validParameters(); }
+    catch (error) { setStatus(updateErrorMessage(error), true); return; }
 
     // Serializa os redesenhos e descarta edições já substituídas na fila.
     localUpdates = localUpdates.then(async () => {
       if (edit !== latestEdit) return;
       try {
-        if (!parameters) throw new Error("Preencha os campos com valores válidos.");
         // O renderer valida os valores, avalia os bindings e aplica as mudanças
         // aos traces e às anotações com Plotly.react(), sem consultar o Python.
         await localView.renderer.updateParameters(parameters);
         if (edit === latestEdit && !busy) setStatus("Figura atualizada no navegador sem requisição.");
       } catch (error) {
         if (edit === latestEdit && !busy) {
-          setStatus(error instanceof Error ? error.message : String(error), true);
+          setStatus(updateErrorMessage(error), true);
         }
       }
     });
@@ -160,8 +173,10 @@ function start(plotly) {
 
   form.addEventListener("submit", event => event.preventDefault());
   pythonButton.addEventListener("click", () => {
-    if (!ready || busy || !form.reportValidity()) return;
-    const config = toConfig(readParameters());
+    if (!ready || busy) return;
+    let config;
+    try { config = toConfig(validParameters(true)); }
+    catch (error) { setStatus(updateErrorMessage(error), true); return; }
     void run("Gerando figura no Python…", "Figura do Python atualizada.", async () => {
       const payload = await requestFigure("/api/plotly", config);
       await pythonView.show(payload);

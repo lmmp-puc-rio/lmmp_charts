@@ -1,0 +1,7 @@
+.field-error { display: block; margin-top: 3px; color: #a12626; font-size: .78rem; line-height: 1.4; font-weight: 500; overflow-wrap: anywhere; flex-basis: 100%; }
+.field-error[hidden], .series-error-count[hidden] { display: none; }
+[aria-invalid="true"], [aria-invalid="true"]:focus { border-color: #b52d38; background-color: #fff7f7; }
+.checkbox-field { flex-wrap: wrap; }
+.series-panel[data-invalid="true"] { border-color: #b52d38; }
+.series-panel[data-invalid="true"] summary { color: #a12626; }
+.series-error-count { display: inline-block; margin-left: 8px; padding: 1px 5px; border-radius: 4px; background: #fde8e8; color: #a12626; font-size: .75rem; }
