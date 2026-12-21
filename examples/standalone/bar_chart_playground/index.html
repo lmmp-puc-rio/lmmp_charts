@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>BarChart | LMMP Charts</title>
+  <link rel="stylesheet" href="/shared/line_chart.css">
+</head>
+<body data-chart="bar">
+  <header><p>LMMP Charts</p><h1>BarChart</h1></header>
+  <main>
+    <p id="status" class="status" role="status">Carregando figura e parâmetros…</p>
+    <div class="workspace">
+      <section class="card figure" aria-label="Gráfico atualizado no navegador"><div id="plot"></div></section>
+      <form class="card" id="parameters" aria-label="Parâmetros do BarChart">
+        <p id="latex-hint" class="status">Use <code>$…$</code> para LaTeX nos títulos e na legenda.</p>
+      </form>
+    </div>
+  </main>
+  <script>
+    window.MathJax = {
+      startup: { typeset: false },
+      options: { enableMenu: false },
+      tex: { packages: ["base", "ams"] },
+    };
+  </script>
+  <script src="/vendor/mathjax.js" defer onerror="delete window.MathJax"></script>
+  <script src="/vendor/plotly.js" defer></script>
+  <script type="module" src="/shared/line_chart.js"></script>
+</body>
+</html>

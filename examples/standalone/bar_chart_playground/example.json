@@ -1,0 +1,12 @@
+{
+  "series": [
+    {"id": "reference", "name": "Referência", "labels": ["A", "B", "C", "D"], "values": [12, 25, 18, 30], "color": "#1F77B4"},
+    {"id": "sample", "name": "Amostra", "labels": ["A", "B", "C", "D"], "values": [9, 18, 24, 20], "color": ["#F28E2B", "#E15759", "#59A14F", "#B07AA1"]}
+  ],
+  "x_axis": {"title": "Categorias"},
+  "y_axis": {"title": "Valores"},
+  "mode": "group",
+  "orientation": "v",
+  "gap": 0,
+  "group_gap": 0
+}

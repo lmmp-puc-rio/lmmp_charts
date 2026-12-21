@@ -41,6 +41,18 @@ class InterfacialChart:
         """Return a JSON-serializable Plotly.js figure specification."""
         return self._builder.to_payload(self._model)
 
+    def generate_parametric(self) -> dict[str, Any]:
+        """Return a Plotly payload with the frontend parameter contract attached."""
+        from lmmp_charts.rendering.svg import InterfacialBuilder as SvgInterfacialBuilder
+
+        payload = self.generate()
+        payload["parametric"] = {
+            "format": "lmmp-parametric-plotly",
+            "version": "1.0.0",
+            "document": SvgInterfacialBuilder().build(self._model).to_dict(),
+        }
+        return payload
+
     def to_json(self) -> str:
         """Return a JSON string including Plotly.js render options."""
         return json.dumps(self.generate(), ensure_ascii=False, allow_nan=False)

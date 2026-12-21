@@ -1,0 +1,445 @@
+{
+  "data": [
+    {
+      "marker": {
+        "color": "#1F77B4",
+        "line": {
+          "color": "#202020",
+          "width": 1
+        }
+      },
+      "name": "Poros",
+      "orientation": "v",
+      "uid": "distribution",
+      "width": [
+        3.3333333333333335,
+        3.3333333333333335,
+        3.333333333333333,
+        3.333333333333334,
+        3.333333333333334,
+        3.333333333333332,
+        3.3333333333333357,
+        3.333333333333332,
+        3.333333333333332,
+        3.3333333333333357,
+        3.3333333333333357,
+        3.3333333333333286,
+        3.3333333333333357,
+        3.3333333333333357,
+        3.3333333333333286,
+        3.3333333333333357,
+        3.3333333333333357,
+        3.3333333333333286,
+        3.3333333333333357,
+        3.3333333333333357,
+        3.3333333333333286,
+        3.333333333333343,
+        3.3333333333333286,
+        3.3333333333333286,
+        3.333333333333343,
+        3.3333333333333286,
+        3.3333333333333286,
+        3.333333333333343,
+        3.3333333333333286,
+        3.3333333333333286
+      ],
+      "x": [
+        1.6666666666666667,
+        5.0,
+        8.333333333333334,
+        11.666666666666668,
+        15.0,
+        18.333333333333336,
+        21.666666666666668,
+        25.0,
+        28.333333333333336,
+        31.666666666666668,
+        35.0,
+        38.333333333333336,
+        41.66666666666667,
+        45.0,
+        48.333333333333336,
+        51.66666666666667,
+        55.0,
+        58.333333333333336,
+        61.66666666666667,
+        65.0,
+        68.33333333333334,
+        71.66666666666667,
+        75.0,
+        78.33333333333334,
+        81.66666666666667,
+        85.0,
+        88.33333333333334,
+        91.66666666666667,
+        95.0,
+        98.33333333333334
+      ],
+      "y": [
+        37.0,
+        268.0,
+        449.0,
+        319.0,
+        286.0,
+        215.0,
+        147.0,
+        91.0,
+        63.0,
+        36.0,
+        23.0,
+        18.0,
+        13.0,
+        10.0,
+        6.0,
+        6.0,
+        1.0,
+        4.0,
+        2.0,
+        0.0,
+        0.0,
+        2.0,
+        0.0,
+        1.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0
+      ],
+      "type": "bar"
+    }
+  ],
+  "layout": {
+    "bargap": 0.0,
+    "bargroupgap": 0.0,
+    "barmode": "group",
+    "font": {
+      "color": "#303030",
+      "family": "Arial, sans-serif"
+    },
+    "legend": {
+      "bgcolor": "rgba(255,255,255,0.9)",
+      "x": 0.98,
+      "xanchor": "right",
+      "y": 0.98,
+      "yanchor": "top"
+    },
+    "margin": {
+      "b": 64,
+      "l": 68,
+      "r": 26,
+      "t": 20
+    },
+    "paper_bgcolor": "#FFFFFF",
+    "plot_bgcolor": "#FFFFFF",
+    "showlegend": true,
+    "template": {
+      "data": {
+        "scatter": [
+          {
+            "type": "scatter"
+          }
+        ]
+      }
+    },
+    "xaxis": {
+      "automargin": true,
+      "autorange": false,
+      "gridcolor": "rgba(218,218,218,1)",
+      "linecolor": "#202020",
+      "linewidth": 2,
+      "minor": {
+        "gridcolor": "rgba(218,218,218,0.6)",
+        "griddash": "dot",
+        "showgrid": false,
+        "tickcolor": "#666666",
+        "ticklen": 2,
+        "ticks": "inside"
+      },
+      "mirror": "allticks",
+      "range": [
+        0.0,
+        100.0
+      ],
+      "showgrid": false,
+      "showline": true,
+      "tickcolor": "#202020",
+      "ticklen": 8,
+      "tickmode": "array",
+      "ticks": "inside",
+      "tickvals": [
+        0.0,
+        20.0,
+        40.0,
+        60.0,
+        80.0,
+        100.0
+      ],
+      "title": {
+        "standoff": 12,
+        "text": "$d\\,[\\mu\\mathrm{m}]$"
+      },
+      "type": "linear",
+      "zeroline": false,
+      "tickwidth": 2
+    },
+    "yaxis": {
+      "automargin": true,
+      "autorange": false,
+      "gridcolor": "rgba(218,218,218,1)",
+      "linecolor": "#202020",
+      "linewidth": 2,
+      "minor": {
+        "gridcolor": "rgba(218,218,218,0.6)",
+        "griddash": "dot",
+        "showgrid": false,
+        "tickcolor": "#666666",
+        "ticklen": 2,
+        "ticks": "inside"
+      },
+      "mirror": "allticks",
+      "range": [
+        0.0,
+        500.0
+      ],
+      "showgrid": false,
+      "showline": true,
+      "tickcolor": "#202020",
+      "ticklen": 8,
+      "tickmode": "array",
+      "ticks": "inside",
+      "tickvals": [
+        0.0,
+        100.0,
+        200.0,
+        300.0,
+        400.0,
+        500.0
+      ],
+      "title": {
+        "standoff": 12,
+        "text": "Contagem de poros"
+      },
+      "type": "linear",
+      "zeroline": false,
+      "tickwidth": 2
+    },
+    "shapes": [
+      {
+        "line": {
+          "color": "#FF9900",
+          "dash": "dot",
+          "width": 3
+        },
+        "name": "Média",
+        "showlegend": true,
+        "templateitemname": "mean",
+        "type": "line",
+        "visible": true,
+        "x0": 14.763026508349082,
+        "x1": 14.763026508349082,
+        "xref": "x",
+        "y0": 0,
+        "y1": 1,
+        "yref": "paper"
+      },
+      {
+        "line": {
+          "color": "#FF9900",
+          "dash": "dot",
+          "width": 3
+        },
+        "name": "Mediana",
+        "showlegend": true,
+        "templateitemname": "median",
+        "type": "line",
+        "visible": false,
+        "x0": 12.46880530571655,
+        "x1": 12.46880530571655,
+        "xref": "x",
+        "y0": 0,
+        "y1": 1,
+        "yref": "paper"
+      }
+    ]
+  },
+  "config": {
+    "displayModeBar": false,
+    "responsive": true
+  },
+  "parametric": {
+    "format": "lmmp-parametric-plotly",
+    "version": "1.0.0",
+    "parameters": {
+      "axes.x.title": {
+        "type": "string",
+        "value": "$d\\,[\\mu\\mathrm{m}]$"
+      },
+      "axes.y.title": {
+        "type": "string",
+        "value": "Contagem de poros"
+      },
+      "series.distribution.name": {
+        "type": "string",
+        "value": "Poros"
+      },
+      "series.distribution.color": {
+        "type": "colors",
+        "value": "#1F77B4"
+      },
+      "histogram.statistic": {
+        "type": "enum",
+        "value": "mean",
+        "options": [
+          "mean",
+          "median"
+        ]
+      },
+      "histogram.line_color": {
+        "type": "color",
+        "value": "#FF9900"
+      },
+      "histogram.line_dash": {
+        "type": "enum",
+        "value": "dot",
+        "options": [
+          "solid",
+          "dot",
+          "dash",
+          "longdash",
+          "dashdot",
+          "longdashdot"
+        ]
+      },
+      "histogram.mean_name": {
+        "type": "string",
+        "value": "Média"
+      },
+      "histogram.median_name": {
+        "type": "string",
+        "value": "Mediana"
+      }
+    },
+    "bindings": [
+      {
+        "parameter": "axes.x.title",
+        "target": {
+          "kind": "axis",
+          "id": "x",
+          "field": "title"
+        }
+      },
+      {
+        "parameter": "axes.y.title",
+        "target": {
+          "kind": "axis",
+          "id": "y",
+          "field": "title"
+        }
+      },
+      {
+        "parameter": "series.distribution.name",
+        "target": {
+          "kind": "series",
+          "id": "distribution",
+          "field": "name"
+        }
+      },
+      {
+        "parameter": "series.distribution.color",
+        "target": {
+          "kind": "series",
+          "id": "distribution",
+          "field": "color"
+        }
+      },
+      {
+        "parameter": "histogram.statistic",
+        "target": {
+          "kind": "shape",
+          "id": "mean",
+          "field": "visible"
+        },
+        "expression": {
+          "op": "eq",
+          "args": [
+            {
+              "var": "histogram.statistic"
+            },
+            {
+              "const": "mean"
+            }
+          ]
+        }
+      },
+      {
+        "parameter": "histogram.line_color",
+        "target": {
+          "kind": "shape",
+          "id": "mean",
+          "field": "color"
+        }
+      },
+      {
+        "parameter": "histogram.line_dash",
+        "target": {
+          "kind": "shape",
+          "id": "mean",
+          "field": "dash"
+        }
+      },
+      {
+        "parameter": "histogram.mean_name",
+        "target": {
+          "kind": "shape",
+          "id": "mean",
+          "field": "name"
+        }
+      },
+      {
+        "parameter": "histogram.statistic",
+        "target": {
+          "kind": "shape",
+          "id": "median",
+          "field": "visible"
+        },
+        "expression": {
+          "op": "eq",
+          "args": [
+            {
+              "var": "histogram.statistic"
+            },
+            {
+              "const": "median"
+            }
+          ]
+        }
+      },
+      {
+        "parameter": "histogram.line_color",
+        "target": {
+          "kind": "shape",
+          "id": "median",
+          "field": "color"
+        }
+      },
+      {
+        "parameter": "histogram.line_dash",
+        "target": {
+          "kind": "shape",
+          "id": "median",
+          "field": "dash"
+        }
+      },
+      {
+        "parameter": "histogram.median_name",
+        "target": {
+          "kind": "shape",
+          "id": "median",
+          "field": "name"
+        }
+      }
+    ]
+  }
+}

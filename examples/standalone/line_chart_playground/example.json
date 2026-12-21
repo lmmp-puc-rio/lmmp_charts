@@ -1,0 +1,21 @@
+{
+  "x_axis": { "title": "$S_{\\mathrm{w}}\\;\\text{(saturação)}$" },
+  "y_axis": { "title": "$P_{\\mathrm{c}}\\;\\mathrm{(kPa)}$" },
+  "legend_position": "auto",
+  "series": [
+    {
+      "id": "reference",
+      "name": "$P_{\\mathrm{c}}\\;\\text{(referência)}$",
+      "color": "#2056A4",
+      "dash": "solid",
+      "points": [[0.15, 18], [0.3, 12], [0.45, 8], [0.6, 5], [0.8, 3], [1, 2]]
+    },
+    {
+      "id": "comparison",
+      "name": "Série de comparação",
+      "color": "#A2482C",
+      "dash": "dash",
+      "points": [[0.15, 24], [0.3, 17], [0.5, 11], [0.7, 7], [0.9, 4], [1, 3]]
+    }
+  ]
+}
